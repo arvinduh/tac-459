@@ -42,8 +42,8 @@
 }
 
 /*
- * A preview: frosted paper with a hairline edge, fixed beside its row and
- * never in the pointer's way.
+ * A preview: frosted paper with a hairline edge, fixed in the margin beside
+ * its row and never in the pointer's way.
  */
 .interact-preview {
   position: fixed;
@@ -52,7 +52,7 @@
   left: var(--card-x, 0);
   width: 280px;
   margin: 0;
-  padding: 0.875rem 1rem;
+  padding: 0.75rem;
   border: 1px solid var(--color-rule);
   border-radius: 10px;
   background: color-mix(in srgb, var(--color-bg) 92%, transparent);

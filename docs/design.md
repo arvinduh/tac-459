@@ -20,9 +20,12 @@ tokens (`--color-brand`, `--text-lg`, …), never hex codes or pixel sizes.
   clicked (tap again to let go) or is only text. A soft pill slides behind the
   row the mouse is on and rests on the held one, as on arvinduh.github.io/web.
   Touch screens get every view by tapping, never by holding.
-- **Previews add, never replace.** On wide screens with a mouse, a row can show
-  a small frosted card beside it (`data-preview`): a module's weekly topics, a
-  person's short bio. Nothing lives only in a preview.
+- **Previews add, never replace.** On screens with a mouse and room, a row can
+  show a small frosted card in the margin beside it (`data-preview`): a
+  miniature of the page it leads to, fading at the bottom, with one line of
+  facts underneath. Lists that carry previews keep a reading width (46rem) so
+  the card always comes off to the side and never covers the list. A preview is
+  never text alone, and nothing lives only in a preview.
 - **One way to do each thing.** One control switches tracks, one tap opens a
   week, one click opens a product.
 
@@ -71,14 +74,16 @@ a list of names that leads to the next page.
 - **Projects:** one line per product with term tabs. A row is a link to the
   product's page; with script it opens a side sheet (a bottom sheet on phones),
   words first and deck thumbnails last.
-- **Team:** the current team as portraits, then everyone who has taught, one row
-  per term (instructors, then teaching assistants), so the list grows by a row a
-  term rather than a row a person.
+- **Team:** the current team as portraits (round on phones, like the person page
+  they morph into), then everyone who has taught on one shared timeline: a row
+  per person, a column per term, a rounded bar per run of terms, ink for
+  instructors and grey for teaching assistants.
 
-Home shows at most three featured products, each with a line drawing (`art.svg`
-beside its `project.json`) in the site's ink, hairlines and one Cardinal, drawn
-in step by step as it scrolls into view. `ProjectArt.astro` lists the classes a
-drawing may use.
+Home shows at most three featured products, each with a drawing (`art.svg`
+beside its `project.json`) in the language of usched's loading week: faint
+rounded tracks that colored blocks slot into, one block in Cardinal, looping
+while on screen. Each is one bold motif that reads from across a room.
+`ProjectArt.astro` lists the classes a drawing may use.
 
 Portraits and slides are muted (grayscale, or desaturated on a shared mat) until
 pointed at, so photos from different sources read as one set. On touch screens a

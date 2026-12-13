@@ -1,9 +1,20 @@
-<svg viewBox="0 0 240 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A lecture slide feeds an avatar that answers out loud">
-  <rect class="frame pop" style="--d: 0" x="18" y="48" width="58" height="40" rx="3" />
-  <path class="draw faint-ink" style="--d: 2" pathLength="1" d="M76 68C96 68 96 62 108 62" />
-  <circle class="frame pop" style="--d: 3" cx="128" cy="58" r="20" />
-  <path class="frame pop" style="--d: 4" d="M98 124C100 100 112 90 128 90C144 90 156 100 158 124" />
-  <path class="draw accent" style="--d: 7" pathLength="1" d="M170 44C178 52 178 64 170 72" />
-  <path class="draw accent" style="--d: 9" pathLength="1" d="M184 34C198 48 198 68 184 82" />
-  <path class="draw accent" style="--d: 11" pathLength="1" d="M198 24C218 44 218 72 198 92" />
+<svg viewBox="0 0 240 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A voice as a moving waveform">
+  <rect class="track" x="25" y="17" width="14" height="116" rx="7" />
+  <rect class="track" x="47" y="17" width="14" height="116" rx="7" />
+  <rect class="track" x="69" y="17" width="14" height="116" rx="7" />
+  <rect class="track" x="91" y="17" width="14" height="116" rx="7" />
+  <rect class="track" x="113" y="17" width="14" height="116" rx="7" />
+  <rect class="track" x="135" y="17" width="14" height="116" rx="7" />
+  <rect class="track" x="157" y="17" width="14" height="116" rx="7" />
+  <rect class="track" x="179" y="17" width="14" height="116" rx="7" />
+  <rect class="track" x="201" y="17" width="14" height="116" rx="7" />
+  <rect class="hue-2 pulse" style="--d: 0" x="25" y="60" width="14" height="30" rx="7" />
+  <rect class="hue-1 pulse" style="--d: 1" x="47" y="48" width="14" height="54" rx="7" />
+  <rect class="hue-0 pulse" style="--d: 2" x="69" y="35" width="14" height="80" rx="7" />
+  <rect class="hue-1 pulse" style="--d: 3" x="91" y="46" width="14" height="58" rx="7" />
+  <rect class="accent pulse" style="--d: 4" x="113" y="23" width="14" height="104" rx="7" />
+  <rect class="hue-1 pulse" style="--d: 5" x="135" y="43" width="14" height="64" rx="7" />
+  <rect class="hue-0 pulse" style="--d: 6" x="157" y="32" width="14" height="86" rx="7" />
+  <rect class="hue-1 pulse" style="--d: 7" x="179" y="51" width="14" height="48" rx="7" />
+  <rect class="hue-2 pulse" style="--d: 8" x="201" y="62" width="14" height="26" rx="7" />
 </svg>

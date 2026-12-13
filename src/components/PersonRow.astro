@@ -1,8 +1,8 @@
 ---
 /**
  * One person as a row: their role as data, then a small portrait beside
- * their name and first position, and an arrow to their page. Their short
- * bio, when they have one, is the row's preview.
+ * their name and first position, and an arrow to their page. The row's
+ * preview is a small copy of that page (PersonPreview).
  *
  * The portrait and name share transition names with the person page, so
  * they carry over when the row is followed.
@@ -10,6 +10,7 @@
 import type { CollectionEntry } from 'astro:content';
 import { href } from '../lib/paths';
 import Arrow from './Arrow.astro';
+import PersonPreview from './PersonPreview.astro';
 import Portrait from './Portrait.astro';
 
 interface Props {
@@ -18,15 +19,15 @@ interface Props {
 }
 
 const { person, role } = Astro.props;
-const { name, honorific, positions, summary } = person.data;
-const preview = summary ? `preview-${person.id}` : undefined;
+const { name, honorific, positions } = person.data;
+const displayName = honorific ? `${honorific} ${name}` : name;
 ---
 
 <a
   class="row person-row"
   href={href(`/team/${person.id}/`)}
   data-warm
-  data-preview={preview}
+  data-preview={`preview-${person.id}`}
 >
   <span class="data">{role}</span>
   <span class="who">
@@ -34,20 +35,14 @@ const preview = summary ? `preview-${person.id}` : undefined;
       <Portrait person={person} size={44} />
     </span>
     <span class="row-text">
-      <b transition:name={`name-${person.id}`}>
-        {honorific ? `${honorific} ${name}` : name}
-      </b>
+      <b transition:name={`name-${person.id}`}>{displayName}</b>
       <p>{positions[0]}</p>
       <span class="data inline-role">{role}</span>
     </span>
   </span>
   <Arrow />
 </a>
-{preview && (
-  <template id={preview}>
-    <p class="preview-text">{summary}</p>
-  </template>
-)}
+<PersonPreview person={person} />
 
 <style>
   .person-row {

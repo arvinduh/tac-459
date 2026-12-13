@@ -130,6 +130,7 @@ export async function getProjectTerms() {
 }
 
 const ROLES = ['instructor', 'teachingAssistant'] as const;
+type Role = (typeof ROLES)[number];
 
 /** Each staff role's name for one person. */
 export const ROLE_NAMES = {
@@ -167,26 +168,46 @@ export async function getTeachingRecord(personId: string) {
 }
 
 /**
- * Returns every term that had staff, newest first, each with its staff in
- * role order (instructors, then teaching assistants) and term-file order.
+ * Returns the staff history as one shared timeline: the terms that had
+ * staff, oldest first, and everyone who taught, each with their unbroken
+ * runs of terms per role (term positions count from 0).
+ *
+ * Instructors come first, then teaching assistants; within each, whoever
+ * taught most recently comes first, ties going to whoever started earlier.
  */
-export async function getStaffByTerm() {
-  const terms = (await getTermsInOrder()).toReversed();
-  return Promise.all(
-    terms
-      .filter(({ data }) => data.staff.length > 0)
-      .map(async ({ id, data }) => ({
-        id,
-        label: termLabel(id),
-        staff: await Promise.all(
-          data.staff
-            .toSorted((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role))
-            .map(async ({ person, role }) => {
-              const entry = await getEntry(person);
-              if (!entry) throw new Error(`Person '${person.id}' is missing`);
-              return { person: entry, role };
-            }),
-        ),
-      })),
+export async function getRoster() {
+  const terms = (await getTermsInOrder()).filter(
+    ({ data }) => data.staff.length > 0,
   );
+  const served = new Map<string, Map<Role, number[]>>();
+  terms.forEach(({ data }, index) => {
+    for (const { person, role } of data.staff) {
+      const roles = served.get(person.id) ?? new Map<Role, number[]>();
+      roles.set(role, [...(roles.get(role) ?? []), index]);
+      served.set(person.id, roles);
+    }
+  });
+  const people = await Promise.all(
+    [...served].map(async ([id, roles]) => {
+      const person = await getEntry('people', id);
+      if (!person) throw new Error(`Person '${id}' is missing`);
+      const runs = ROLES.flatMap((role) =>
+        toRuns(roles.get(role) ?? []).map(([from, to]) => ({
+          role,
+          from,
+          to,
+        })),
+      );
+      const rank = Math.min(...runs.map(({ role }) => ROLES.indexOf(role)));
+      const first = Math.min(...runs.map(({ from }) => from));
+      const last = Math.max(...runs.map(({ to }) => to));
+      return { person, runs, rank, first, last };
+    }),
+  );
+  return {
+    terms: terms.map(({ id }) => ({ id, label: termLabel(id) })),
+    people: people
+      .sort((a, b) => a.rank - b.rank || b.last - a.last || a.first - b.first)
+      .map(({ person, runs }) => ({ person, runs })),
+  };
 }

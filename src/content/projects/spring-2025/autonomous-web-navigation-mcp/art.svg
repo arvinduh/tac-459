@@ -1,12 +1,12 @@
-<svg viewBox="0 0 240 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="An agent reads three pages and cites the two it trusts">
-  <circle class="frame pop" style="--d: 0" cx="30" cy="75" r="10" />
-  <path class="draw faint-ink" style="--d: 1" pathLength="1" d="M40 75C66 75 64 32 90 32" />
-  <path class="draw faint-ink" style="--d: 2" pathLength="1" d="M40 75H90" />
-  <path class="draw faint-ink" style="--d: 3" pathLength="1" d="M40 75C66 75 64 118 90 118" />
-  <rect class="frame pop" style="--d: 3" x="90" y="18" width="54" height="28" rx="3" />
-  <rect class="frame dim pop" style="--d: 4" x="90" y="61" width="54" height="28" rx="3" />
-  <rect class="frame pop" style="--d: 5" x="90" y="104" width="54" height="28" rx="3" />
-  <path class="draw accent" style="--d: 8" pathLength="1" d="M144 32C176 32 172 75 196 75" />
-  <path class="draw accent" style="--d: 9" pathLength="1" d="M144 118C176 118 172 75 196 75" />
-  <circle class="pick-dot pop" style="--d: 11" cx="204" cy="75" r="8" />
+<svg viewBox="0 0 240 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Five sources, each filling to how well it answers">
+  <rect class="track" x="40" y="17" width="160" height="16" rx="7" />
+  <rect class="track" x="40" y="42" width="160" height="16" rx="7" />
+  <rect class="track" x="40" y="67" width="160" height="16" rx="7" />
+  <rect class="track" x="40" y="92" width="160" height="16" rx="7" />
+  <rect class="track" x="40" y="117" width="160" height="16" rx="7" />
+  <rect class="hue-1 grow" style="--d: 0" x="40" y="17" width="104" height="16" rx="7" />
+  <rect class="hue-2 grow" style="--d: 1" x="40" y="42" width="60" height="16" rx="7" />
+  <rect class="accent grow" style="--d: 2" x="40" y="67" width="144" height="16" rx="7" />
+  <rect class="hue-0 grow" style="--d: 3" x="40" y="92" width="84" height="16" rx="7" />
+  <rect class="hue-2 grow" style="--d: 4" x="40" y="117" width="40" height="16" rx="7" />
 </svg>

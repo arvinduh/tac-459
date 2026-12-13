@@ -104,7 +104,7 @@ order, so name them `1`, `2`, `3`; the first is the cover. Drop the class photo
 into the term's folder (`src/content/terms/fall-2026/`).
 
 If the product is still online, add its address as `link`. To show it on the
-home page, set `"featured": true` and put a line drawing named `art.svg` in the
+home page, set `"featured": true` and put a drawing named `art.svg` in the
 folder; the home page holds at most three, and the build stops if a featured
 product has no drawing. The classes a drawing can use are listed at the top of
 `src/components/ProjectArt.astro`.

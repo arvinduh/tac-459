@@ -1,36 +1,42 @@
 ---
 /**
  * This term's teaching team as portraits, then everyone who has taught the
- * course, one line per term, newest first; each person links to their page.
+ * course on one shared timeline: a row per person, a column per term, and
+ * a rounded bar for each unbroken run of terms they taught.
  *
- * The history grows by one row a term, not one per person, so past staff
- * stay listed however long the course runs.
+ * Each person appears once however long they taught, so the history grows
+ * by a short row per new person and a narrow column per term.
  */
 import { Image } from 'astro:assets';
 import PageHeader from '../../components/PageHeader.astro';
+import PersonPreview from '../../components/PersonPreview.astro';
 import Section from '../../components/Section.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import {
   getCurrentStaff,
   getCurrentTerm,
   getSite,
-  getStaffByTerm,
+  getRoster,
   ROLE_NAMES,
 } from '../../lib/course';
 import { href } from '../../lib/paths';
 import { formatSession } from '@tac/content';
 
-const [site, term, staff, history] = await Promise.all([
+const [site, term, staff, roster] = await Promise.all([
   getSite(),
   getCurrentTerm(),
   getCurrentStaff(),
-  getStaffByTerm(),
+  getRoster(),
 ]);
-const everyone = new Set(
-  history.flatMap(({ staff: members }) =>
-    members.map(({ person }) => person.id),
-  ),
-).size;
+// 'Fall 2026' becomes 'F26', short enough for a phone's columns.
+const shortLabel = (label: string) => {
+  const [season = '', year = ''] = label.split(' ');
+  return `${season.slice(0, 1)}${year.slice(2)}`;
+};
+const span = (from: number, to: number) => {
+  const first = roster.terms[from]?.label;
+  return from === to ? first : `${first}–${roster.terms[to]?.label}`;
+};
 
 const initials = (name: string) =>
   name
@@ -94,49 +100,196 @@ const description = `The ${term.label} instructors and teaching assistants of ${
 
   <Section id="over-the-years" label="Over the years">
     <span slot="aside" class="data">
-      {everyone} people · {history.length} terms
+      {roster.people.length} people · {roster.terms.length} terms
     </span>
-    <p class="intro">Instructors first, then teaching assistants.</p>
-    <ol class="plain-list">
-      {history.map(({ id, label, staff: members }) => (
-        <li class="row" id={id}>
-          <span class="data">{label}</span>
-          <span class="row-text">
-            {(['instructor', 'teachingAssistant'] as const).map((role) => {
-              const people = members.filter((member) => member.role === role);
-              return (
-                people.length > 0 && (
-                  <span class:list={['names', role]}>
-                    {people.map(({ person }) => (
-                      <a class="link" href={href(`/team/${person.id}/`)}>
-                        {person.data.name}
-                      </a>
-                    ))}
+    <div class="roster" style={`--n: ${roster.terms.length}`}>
+      <p class="roster-terms data" aria-hidden="true">
+        <span />
+        <span class="roster-bars">
+          {roster.terms.map(({ id, label }) => (
+            <span class:list={{ now: id === term.id }}>
+              {shortLabel(label)}
+            </span>
+          ))}
+        </span>
+      </p>
+      <ol class="plain-list" data-pill>
+        {roster.people.map(({ person, runs }) => (
+          <li>
+            <a
+              class="roster-row"
+              href={href(`/team/${person.id}/`)}
+              data-preview={`preview-${person.id}`}
+            >
+              <span class="roster-name">
+                {person.data.photo ? (
+                  <Image
+                    class="roster-face"
+                    src={person.data.photo}
+                    alt=""
+                    width={48}
+                    height={48}
+                  />
+                ) : (
+                  <span class="roster-face initials" aria-hidden="true">
+                    {person.data.name[0]}
                   </span>
-                )
-              );
-            })}
-          </span>
-        </li>
-      ))}
-    </ol>
+                )}
+                {person.data.name}
+              </span>
+              <span class="roster-bars">
+                {roster.terms.map((_, index) => (
+                  <i
+                    class="track"
+                    style={`--a: ${index + 1}; --b: ${index + 2}`}
+                    aria-hidden="true"
+                  />
+                ))}
+                {runs.map(({ role, from, to }) => (
+                  <i
+                    class:list={['bar', role]}
+                    style={`--a: ${from + 1}; --b: ${to + 2}`}
+                  >
+                    <span class="visually-hidden">
+                      {ROLE_NAMES[role]}, {span(from, to)}
+                    </span>
+                  </i>
+                ))}
+              </span>
+            </a>
+            <PersonPreview person={person} />
+          </li>
+        ))}
+      </ol>
+      <p class="roster-key data">
+        <span>
+          <i class="bar instructor" />
+          Instructor
+        </span>
+        <span>
+          <i class="bar teachingAssistant" />
+          Teaching assistant
+        </span>
+      </p>
+    </div>
   </Section>
 </BaseLayout>
 
 <style>
-  .names {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.125rem var(--space-4);
+  /*
+   * The shared timeline: names, then one column per term with a faint
+   * track, and a rounded bar over each run of terms someone taught.
+   */
+  .roster {
+    --name: 13rem;
+    max-width: 46rem;
+    margin-top: var(--space-6);
+  }
+
+  .roster-terms,
+  .roster-row {
+    display: grid;
+    grid-template-columns: var(--name) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .roster-terms {
+    margin-bottom: var(--space-1);
+  }
+
+  .roster-terms .roster-bars {
+    height: auto;
+    white-space: nowrap;
+  }
+
+  .roster-terms .roster-bars > * {
+    text-align: center;
+  }
+
+  .roster-terms .now {
+    color: var(--color-text);
+  }
+
+  .roster-row {
+    padding-block: 0.4375rem;
     font-size: var(--text-sm);
   }
 
-  .names.instructor {
-    font-weight: var(--weight-medium);
+  .roster-name {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
   }
 
-  .names.teachingAssistant {
-    color: var(--color-text-muted);
+  .roster-face {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    object-fit: cover;
+    filter: grayscale(1);
+    transition: filter var(--duration-slow) var(--ease);
+  }
+
+  .roster-row:is(:hover, :focus-visible) .roster-face {
+    filter: none;
+  }
+
+  .roster-face.initials {
+    display: grid;
+    place-items: center;
+    background: var(--color-wash);
+    color: var(--color-text-subtle);
+    font-size: 0.6875rem;
+  }
+
+  .roster-bars {
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    gap: 4px;
+    height: 0.75rem;
+  }
+
+  .roster-bars > * {
+    grid-row: 1;
+    border-radius: 4px;
+  }
+
+  .track {
+    background: var(--color-wash);
+  }
+
+  /* Placed by hand: auto-placement would push tracks past the bars. */
+  .roster-bars > i {
+    grid-column: var(--a) / var(--b);
+  }
+
+  .bar.instructor {
+    background: var(--color-text);
+  }
+
+  .bar.teachingAssistant {
+    background: var(--color-text-subtle);
+  }
+
+  .roster-key {
+    display: flex;
+    gap: var(--space-6);
+    margin-top: var(--space-4);
+  }
+
+  .roster-key span {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .roster-key .bar {
+    width: 1rem;
+    height: 0.5rem;
+    border-radius: 3px;
   }
 
   .cards {
@@ -213,7 +366,7 @@ const description = `The ${term.label} instructors and teaching assistants of ${
     }
 
     .card {
-      grid-template-columns: 5.5rem minmax(0, 1fr);
+      grid-template-columns: 4rem minmax(0, 1fr);
       align-items: start;
       gap: var(--space-1) var(--space-4);
     }
@@ -222,10 +375,21 @@ const description = `The ${term.label} instructors and teaching assistants of ${
       grid-column: 2;
     }
 
+    /* Round, like the portrait on the person's page it morphs into. */
     .card .photo {
       grid-row: 1 / span 5;
       grid-column: 1;
+      aspect-ratio: 1;
       margin-bottom: 0;
+      border-radius: 50%;
+    }
+
+    .roster {
+      --name: 8.5rem;
+    }
+
+    .roster-row {
+      gap: var(--space-3);
     }
 
     .name {

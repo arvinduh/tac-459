@@ -48,6 +48,7 @@ const instructors = staff.filter(({ role }) => role === 'instructor');
 const parts = overview.parts.toSorted((a, b) => a.weeks.from - b.weeks.from);
 const curriculum = parts.find(({ id }) => id === 'curriculum');
 const spans = curriculum ? moduleSpans(modules, curriculum.weeks) : [];
+const lastWeek = Math.max(...parts.map(({ weeks }) => weeks.to));
 
 // The headline's closing words, marked with asterisks, set in italic.
 const [lead = '', promise = ''] = overview.headline.split(/\*(.+)\*/);
@@ -133,7 +134,7 @@ const course = courseSchema({
       Course <Arrow />
     </a>
     <SemesterLine parts={parts} milestones={overview.milestones} key />
-    <ol class="plain-list" data-pill>
+    <ol class="plain-list listing" data-pill>
       {overview.milestones.map(({ week, title, note }) => (
         <li>
           <button
@@ -160,7 +161,7 @@ const course = courseSchema({
         Week by week <Arrow />
       </a>
       <p class="intro">{curriculum.summary}</p>
-      <ol class="plain-list" data-pill>
+      <ol class="plain-list listing" data-pill>
         {modules.map(({ title }, index) => {
           const span = spans[index]!;
           return (
@@ -182,18 +183,35 @@ const course = courseSchema({
           );
         })}
       </ol>
-      {modules.map(({ weeks }, index) => {
+      {modules.map(({ title, weeks }, index) => {
         const span = spans[index]!;
         return (
           <template id={`preview-module-${index + 1}`}>
-            <ol class="plain-list preview-weeks">
-              {weeks.map(({ title }, offset) => (
-                <li>
-                  <span class="data">W{pad(span.from + offset)}</span>
-                  {title}
-                </li>
-              ))}
-            </ol>
+            <div class="preview-page">
+              <span class="data">{weeksLabel(span)}</span>
+              <b class="preview-title">{title}</b>
+              <span class="preview-strip" aria-hidden="true">
+                {Array.from({ length: lastWeek }, (_, week) => (
+                  <i
+                    class:list={{
+                      on: week + 1 >= span.from && week + 1 <= span.to,
+                    }}
+                  />
+                ))}
+              </span>
+              <ol class="plain-list preview-weeks">
+                {weeks.map(({ title: topic }, offset) => (
+                  <li>
+                    <span class="data">W{pad(span.from + offset)}</span>
+                    {topic}
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <p class="preview-meta">
+              {weeks.length} {weeks.length === 1 ? 'week' : 'weeks'} · Week by
+              week on the Course page
+            </p>
           </template>
         );
       })}
@@ -233,7 +251,7 @@ const course = courseSchema({
     <a slot="aside" class="go" href={href('/team/')}>
       Team <Arrow />
     </a>
-    <ul class="plain-list" data-pill>
+    <ul class="plain-list listing" data-pill>
       {staff.map(({ person, role }) => (
         <li>
           <PersonRow person={person} role={ROLE_NAMES[role]} />
@@ -244,6 +262,12 @@ const course = courseSchema({
 </BaseLayout>
 
 <style>
+  /* Lists keep the measure of a reading column, leaving the margin beside
+     them free for previews. */
+  .listing {
+    max-width: 46rem;
+  }
+
   .hero {
     padding-top: clamp(5.5rem, 15vh, 9rem);
   }

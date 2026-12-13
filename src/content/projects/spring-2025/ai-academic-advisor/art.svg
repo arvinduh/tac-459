@@ -1,16 +1,14 @@
-<svg viewBox="0 0 240 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A week of classes, with the advisor's pick dropping into a free slot">
-  <g class="faint">
-    <path class="draw" style="--d: 0" pathLength="1" d="M20 20V130" />
-    <path class="draw" style="--d: 1" pathLength="1" d="M60 20V130" />
-    <path class="draw" style="--d: 2" pathLength="1" d="M100 20V130" />
-    <path class="draw" style="--d: 3" pathLength="1" d="M140 20V130" />
-    <path class="draw" style="--d: 4" pathLength="1" d="M180 20V130" />
-    <path class="draw" style="--d: 5" pathLength="1" d="M220 20V130" />
-  </g>
-  <rect class="block pop" style="--d: 3" x="64" y="28" width="32" height="30" rx="3" />
-  <rect class="block pop" style="--d: 4" x="144" y="28" width="32" height="30" rx="3" />
-  <rect class="block pop" style="--d: 5" x="24" y="66" width="32" height="22" rx="3" />
-  <rect class="block pop" style="--d: 6" x="104" y="66" width="32" height="22" rx="3" />
-  <rect class="block pop" style="--d: 7" x="184" y="66" width="32" height="22" rx="3" />
-  <rect class="pick drop" style="--d: 10" x="64" y="96" width="32" height="28" rx="3" />
+<svg viewBox="0 0 240 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A week of classes filling in, block by block">
+  <rect class="track" x="40" y="19" width="24" height="112" rx="7" />
+  <rect class="track" x="74" y="19" width="24" height="112" rx="7" />
+  <rect class="track" x="108" y="19" width="24" height="112" rx="7" />
+  <rect class="track" x="142" y="19" width="24" height="112" rx="7" />
+  <rect class="track" x="176" y="19" width="24" height="112" rx="7" />
+  <rect class="hue-0 slot" style="--d: 0" x="40" y="29" width="24" height="31" rx="7" />
+  <rect class="hue-0 slot" style="--d: 1" x="108" y="29" width="24" height="31" rx="7" />
+  <rect class="hue-1 slot" style="--d: 2" x="74" y="51" width="24" height="42" rx="7" />
+  <rect class="hue-1 slot" style="--d: 3" x="142" y="51" width="24" height="42" rx="7" />
+  <rect class="hue-2 slot" style="--d: 4" x="40" y="82" width="24" height="28" rx="7" />
+  <rect class="hue-2 slot" style="--d: 5" x="108" y="82" width="24" height="28" rx="7" />
+  <rect class="accent slot" style="--d: 6" x="176" y="68" width="24" height="52" rx="7" />
 </svg>
