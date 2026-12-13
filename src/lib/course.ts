@@ -169,13 +169,16 @@ export async function getTeachingRecord(personId: string) {
 
 /**
  * Returns everyone who has taught, for a timeline of terms beside a list of
- * people: the terms that had staff, oldest first, the lane count, and each
- * person with their role, unbroken runs of terms, lane and whether they
- * teach now (term positions count from 0).
+ * people: the terms that had staff, oldest first, the lane counts, and each
+ * person with their lane and, per role, the unbroken runs of terms they held
+ * it (term positions count from 0), latest role first.
  *
- * People whose terms never overlap share a lane, so the lanes number only
- * the most staff in any one term. People come newest first: whoever taught
- * most recently, ties going to whoever started earlier.
+ * Anyone who has ever been an instructor takes the leftmost lanes, so the
+ * instructors read as one column; teaching assistants pack into the lanes
+ * after them. People whose terms never overlap share a lane, so each group
+ * has only as many lanes as its most people in one term. People come newest
+ * first: whoever taught most recently, then instructors, then whoever
+ * started earlier.
  */
 export async function getStaffHistory() {
   const [all, current] = await Promise.all([
@@ -183,34 +186,59 @@ export async function getStaffHistory() {
     getCurrentTerm(),
   ]);
   const terms = all.filter(({ data }) => data.staff.length > 0);
-  const served = new Map<string, { terms: number[]; instructor: boolean }>();
+  const served = new Map<string, Map<(typeof ROLES)[number], number[]>>();
   terms.forEach(({ data }, index) => {
     for (const { person, role } of data.staff) {
-      const seen = served.get(person.id) ?? { terms: [], instructor: false };
-      seen.terms.push(index);
-      seen.instructor ||= role === 'instructor';
-      served.set(person.id, seen);
+      const roles = served.get(person.id) ?? new Map();
+      roles.set(role, [...(roles.get(role) ?? []), index]);
+      served.set(person.id, roles);
     }
   });
-  const now = terms.findIndex(({ id }) => id === current.id);
-  const placed = placeInLanes(
-    [...served].map(([id, { terms: held }]) => ({ id, terms: held })),
+  const held = [...served].map(([id, roles]) => ({
+    id,
+    terms: [...roles.values()].flat(),
+  }));
+  const isInstructor = (id: string) => served.get(id)!.has('instructor');
+  const instructors = placeInLanes(held.filter(({ id }) => isInstructor(id)));
+  const instructorLanes = Math.max(
+    0,
+    ...instructors.map(({ lane }) => lane + 1),
   );
+  const assistants = placeInLanes(
+    held.filter(({ id }) => !isInstructor(id)),
+  ).map((placed) => ({ ...placed, lane: placed.lane + instructorLanes }));
+  const now = terms.findIndex(({ id }) => id === current.id);
   const people = await Promise.all(
-    placed.map(async ({ id, lane, runs }) => {
+    [...instructors, ...assistants].map(async ({ id, lane, runs }) => {
       const person = await getEntry('people', id);
       if (!person) throw new Error(`Person '${id}' is missing`);
+      const roles = [...served.get(id)!]
+        .map(([role, positions]) => ({ role, runs: toRuns(positions) }))
+        .toSorted((a, b) => b.runs.at(-1)![1] - a.runs.at(-1)![1]);
       const first = runs[0]![0];
       const last = runs.at(-1)![1];
-      const role: (typeof ROLES)[number] = served.get(id)!.instructor
-        ? 'instructor'
-        : 'teachingAssistant';
-      return { person, role, lane, runs, first, last, current: last === now };
+      const instructor = isInstructor(id);
+      return {
+        person,
+        instructor,
+        lane,
+        roles,
+        first,
+        last,
+        current: last === now,
+      };
     }),
   );
   return {
     terms: terms.map(({ id }) => ({ id, label: termLabel(id) })),
+    now,
+    instructorLanes,
     lanes: Math.max(0, ...people.map(({ lane }) => lane + 1)),
-    people: people.toSorted((a, b) => b.last - a.last || a.first - b.first),
+    people: people.toSorted(
+      (a, b) =>
+        b.last - a.last ||
+        Number(b.instructor) - Number(a.instructor) ||
+        a.first - b.first,
+    ),
   };
 }

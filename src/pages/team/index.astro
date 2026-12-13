@@ -2,13 +2,15 @@
 /**
  * This term's teaching team as portraits, then everyone who has taught the
  * course: a vertical timeline of terms, newest on top, beside a list of
- * people, newest first, each with their first and last term.
+ * people, those teaching now above a hairline and the rest below it, each
+ * with their roles as term codes ('TA F24, S25–now').
  *
  * The two are linked: pointing at a person lights their bars on the
  * timeline, and pointing at a bar lights its person. On touch screens the
  * person crossing the middle of the screen lights theirs instead, while
- * the timeline stays pinned beside the list. Both grow downward, so the
- * history reads the same on a phone as on a desktop.
+ * the timeline stays pinned beside the list. Instructors hold the leftmost
+ * lanes. Both grow downward, so the history reads the same on a phone as
+ * on a desktop.
  */
 import { Image } from 'astro:assets';
 import PageHeader from '../../components/PageHeader.astro';
@@ -32,16 +34,25 @@ const [site, term, staff, history] = await Promise.all([
   getStaffHistory(),
 ]);
 const last = history.terms.length - 1;
-// 'Fall 2026' becomes 'F26', short enough for the timeline's label column.
+// 'Fall 2026' becomes 'F26', short enough for the timeline and the rows.
 const shortLabel = (label: string) => {
   const [season = '', year = ''] = label.split(' ');
   return `${season.slice(0, 1)}${year.slice(2)}`;
 };
-const tenure = (first: number, end: number, current: boolean) => {
-  const from = history.terms[first]?.label;
-  if (current) return `${from} – now`;
-  return first === end ? from : `${from} – ${history.terms[end]?.label}`;
-};
+const codes = history.terms.map(({ label }) => shortLabel(label));
+// Runs as term codes, e.g. 'F24, S25–now'; a run into this term ends 'now'.
+const spans = (runs: ReadonlyArray<[number, number]>) =>
+  runs
+    .map(([from, to]) => {
+      const end = to === history.now ? 'now' : codes[to];
+      return from === to && end !== 'now'
+        ? codes[from]
+        : `${codes[from]}–${end}`;
+    })
+    .join(', ');
+const ROLE_SHORT = { instructor: 'Instructor', teachingAssistant: 'TA' };
+const present = history.people.filter(({ current }) => current);
+const past = history.people.filter(({ current }) => !current);
 
 const initials = (name: string) =>
   name
@@ -110,7 +121,7 @@ const description = `The ${term.label} instructors and teaching assistants of ${
     <div class="history" data-history data-preview-edge>
       <div
         class="axis"
-        style={`--terms: ${history.terms.length}; --lanes: ${history.lanes}`}
+        style={`--terms: ${history.terms.length}; --instructor-lanes: ${history.instructorLanes}; --assistant-lanes: ${history.lanes - history.instructorLanes}`}
         aria-hidden="true"
       >
         {history.terms.map(({ id, label }, index) => (
@@ -121,48 +132,66 @@ const description = `The ${term.label} instructors and teaching assistants of ${
             {shortLabel(label)}
           </span>
         ))}
-        {history.people.flatMap(({ person, role, lane, runs }) =>
-          runs.map(([from, to]) => (
-            <i
-              class:list={['bar', role]}
-              style={`--lane: ${lane + 2}; --top: ${last - to + 1}; --end: ${last - from + 2}`}
-              data-tenure={person.id}
-            />
-          )),
+        {history.people.flatMap(({ person, lane, roles }) =>
+          roles.flatMap(({ role, runs }) =>
+            runs.map(([from, to]) => (
+              <i
+                class:list={['bar', role]}
+                style={`--lane: ${lane + (lane < history.instructorLanes ? 2 : 3)}; --top: ${last - to + 1}; --end: ${last - from + 2}`}
+                data-tenure={person.id}
+              />
+            )),
+          ),
         )}
       </div>
-      <ol class="plain-list people" data-pill>
-        {history.people.map(({ person, role, first, last: end, current }) => (
-          <li>
-            <a
-              class="row person"
-              href={href(`/team/${person.id}/`)}
-              data-tenure={person.id}
-              data-preview={`preview-${person.id}`}
-            >
-              {person.data.photo ? (
-                <Image
-                  class="face"
-                  src={person.data.photo}
-                  alt=""
-                  width={64}
-                  height={64}
-                />
-              ) : (
-                <span class="face initials" aria-hidden="true">
-                  {initials(person.data.name)}
-                </span>
-              )}
-              <span class="row-text">
-                <b>{person.data.name}</b>
-                <span class="when">
-                  {ROLE_NAMES[role]} · {tenure(first, end, current)}
-                </span>
-              </span>
-            </a>
-          </li>
+      <div class="people">
+        {[present, past].map((group, index) => (
+          <Fragment>
+            {index === 1 && group.length > 0 && <p class="data split">Past</p>}
+            <ol class="plain-list" data-pill>
+              {group.map(({ person, roles }) => (
+                <li>
+                  <a
+                    class="row person"
+                    href={href(`/team/${person.id}/`)}
+                    data-tenure={person.id}
+                    data-preview={`preview-${person.id}`}
+                  >
+                    {person.data.photo ? (
+                      <Image
+                        class="face"
+                        src={person.data.photo}
+                        alt=""
+                        width={64}
+                        height={64}
+                      />
+                    ) : (
+                      <span class="face initials" aria-hidden="true">
+                        {initials(person.data.name)}
+                      </span>
+                    )}
+                    <span class="row-text">
+                      <b>{person.data.name}</b>
+                      <span class="when">
+                        {roles.map(({ role, runs }) => (
+                          <span>
+                            <i
+                              class:list={['swatch', role]}
+                              aria-hidden="true"
+                            />
+                            {ROLE_SHORT[role]}{' '}
+                            <span class="data">{spans(runs)}</span>
+                          </span>
+                        ))}
+                      </span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </Fragment>
         ))}
-      </ol>
+      </div>
     </div>
     {history.people.map(({ person }) => (
       <PersonPreview person={person} />
@@ -225,7 +254,9 @@ const description = `The ${term.label} instructors and teaching assistants of ${
     top: calc(var(--header-height) + var(--space-6));
     display: grid;
     grid-template-rows: repeat(var(--terms), 2rem);
-    grid-template-columns: 2.5rem repeat(var(--lanes), 0.5rem);
+    grid-template-columns:
+      2.5rem repeat(var(--instructor-lanes), 0.5rem)
+      0 repeat(var(--assistant-lanes), 0.5rem);
     column-gap: 5px;
     padding-top: 0.5rem;
   }
@@ -289,9 +320,39 @@ const description = `The ${term.label} instructors and teaching assistants of ${
     font-size: 0.75rem;
   }
 
+  /* Each role on one line of term codes, keyed to its bar color. */
   .when {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-4);
     color: var(--color-text-subtle);
     font-size: var(--text-xs);
+  }
+
+  .when > span {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.375rem;
+    white-space: nowrap;
+  }
+
+  .swatch {
+    align-self: center;
+    width: 0.375rem;
+    height: 0.75rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-text) 22%, var(--color-bg));
+  }
+
+  .swatch.instructor {
+    background: var(--color-text);
+  }
+
+  /* Past staff sit under a hairline, below everyone teaching now. */
+  .split {
+    margin-top: var(--space-4);
+    padding-block: var(--space-3) var(--space-1);
+    border-top: 1px solid var(--color-rule);
   }
 
   .cards {
@@ -382,7 +443,9 @@ const description = `The ${term.label} instructors and teaching assistants of ${
     }
 
     .axis {
-      grid-template-columns: 2.25rem repeat(var(--lanes), 0.375rem);
+      grid-template-columns:
+        2.25rem repeat(var(--instructor-lanes), 0.375rem)
+        0 repeat(var(--assistant-lanes), 0.375rem);
       column-gap: 4px;
     }
 

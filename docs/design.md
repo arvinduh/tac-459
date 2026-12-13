@@ -74,20 +74,24 @@ page.
   header. The control shows one track at a time; its weeks are titles that open
   one at a time. Hidden tracks stay in the page as `until-found` text, so
   find-in-page and search engines still reach them.
-- **Projects:** the newest class photo first, with links to earlier ones; then
-  one row per product (name over a one-line summary), each previewing its first
-  screenshot, narrowed by a search field (name, summary, description, build
-  notes and team) and a term menu that marks picked terms with a check, which
-  scales where tabs would overflow. A row is a link to the product's page; with
-  script it opens a side sheet (a bottom sheet on phones), words first and deck
-  thumbnails last.
+- **Projects:** rows grouped under their term, one row per product (name over a
+  one-line summary), each previewing its first screenshot. The term's name sits
+  in the label column; it previews that term's class photo and opens it in a
+  sheet, so photos show only when asked for. A search field (name, summary,
+  description, build notes and team) and a term menu that marks picked terms
+  with a check narrow the list; the menu scales where tabs would overflow. A row
+  is a link to the product's page; with script it opens a side sheet (a bottom
+  sheet on phones), words first and deck thumbnails last.
 - **Team:** the current team as portraits (round on phones, like the person page
-  they morph into), then everyone who has taught, one row each with their first
-  and last term, sorted by when they left so the current staff stay on top.
-  Beside the list a pinned vertical timeline (newest term on top) draws each run
-  as a thin bar in a lane; lanes are as many as the most people in one term.
-  Pointing at a person lights their bars; on touch screens the row at mid-screen
-  does. Both grow downward, the one direction that works on every screen.
+  they morph into), then everyone who has taught: those teaching now, a
+  hairline, then the past, each sorted by when they left. Under each name every
+  role they held shows as term codes with breaks kept (`TA F24, S25–now`), keyed
+  by a swatch to its bar color. Beside the list a pinned vertical timeline
+  (newest term on top) draws each run as a thin bar in a lane: instructors take
+  the leftmost lanes, as many as the most instructors in one term, and teaching
+  assistants pack into the lanes after them the same way. Pointing at a person
+  lights their bars; on touch screens the row at mid-screen does. Both grow
+  downward, the one direction that works on every screen.
 
 Home shows at most three featured products, each with a drawing (`art.svg`
 beside its `project.json`) in the language of usched's loading week: faint

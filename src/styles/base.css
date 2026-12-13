@@ -243,6 +243,13 @@ button.row[aria-pressed='true'] b {
   width: 3rem;
 }
 
+.preview-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
 .preview-shot {
   width: 100%;
   aspect-ratio: 16 / 9;

@@ -6,8 +6,9 @@
  * Every row is a plain link to the product's own page, so the archive
  * works and indexes without script. With script, a row opens the product
  * in a side sheet (a bottom sheet on phones): its words first, then small
- * screenshots and demo day slides that enlarge when tapped. Each term's
- * class photo is linked at the foot of the page.
+ * screenshots and demo day slides that enlarge when tapped. Rows sit
+ * under their term, whose name previews that term's class photo and opens
+ * it in a sheet, so photos show only when asked for.
  */
 import { getImage, Image } from 'astro:assets';
 import Arrow from '../../components/Arrow.astro';
@@ -22,27 +23,24 @@ const [site, projectTerms, capstone] = await Promise.all([
   getPart('capstone'),
 ]);
 const terms = projectTerms.filter(({ projects }) => projects.length > 0);
-const products = terms.flatMap(({ id: term, label, projects }) =>
-  projects.map((project) => ({
-    ...project,
+const groups = await Promise.all(
+  terms.map(async ({ id: term, label, projects, classPhoto }) => ({
     term,
     label,
-    slug: project.id.replace('/', '-'),
+    photo: classPhoto && {
+      image: classPhoto,
+      src: (await getImage({ src: classPhoto, format: 'webp' })).src,
+    },
+    products: projects.map((project) => ({
+      ...project,
+      label,
+      slug: project.id.replace('/', '-'),
+    })),
   })),
 );
-const photos = await Promise.all(
-  projectTerms
-    .filter(({ classPhoto }) => classPhoto)
-    .map(async ({ id, label, classPhoto }) => ({
-      id,
-      label,
-      image: classPhoto!,
-      src: (await getImage({ src: classPhoto!, format: 'webp' })).src,
-    })),
-);
+const products = groups.flatMap(({ products: list }) => list);
 const capstoneWeeks = capstone.weeks.to - capstone.weeks.from + 1;
 const firstYear = terms.at(-1)?.id.split('-')[1];
-const [newestPhoto, ...olderPhotos] = photos;
 ---
 
 <BaseLayout
@@ -55,30 +53,6 @@ const [newestPhoto, ...olderPhotos] = photos;
   />
 
   <div class="page-width">
-    {newestPhoto && (
-      <figure class="class-photo settle" style="--i: 2">
-        <Image
-          src={newestPhoto.image}
-          alt={`The ${newestPhoto.label} class`}
-          widths={[736, 1472]}
-          sizes="(width < 46rem) 100vw, 46rem"
-          loading="eager"
-        />
-        <figcaption>
-          <span>The {newestPhoto.label} class</span>
-          {olderPhotos.length > 0 && (
-            <span class="earlier">
-              <span class="data">Earlier</span>
-              {olderPhotos.map(({ label, src }) => (
-                <a class="link" href={src}>
-                  {label}
-                </a>
-              ))}
-            </span>
-          )}
-        </figcaption>
-      </figure>
-    )}
     <div class="bar settle" style="--i: 2">
       <label class="search">
         <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -124,61 +98,115 @@ const [newestPhoto, ...olderPhotos] = photos;
       </span>
     </div>
 
-    <ul class="plain-list list" data-pill>
-      {products.map(({ id, term, label, slug, data }) => (
-        <li
-          data-term={term}
-          data-text={[
-            data.title,
-            data.summary,
-            data.description,
-            data.built,
-            ...data.team,
-          ]
-            .join(' ')
-            .toLowerCase()}
-        >
-          <a
-            class="row product"
-            href={href(`/projects/${id}/`)}
-            data-sheet={slug}
-            data-preview={`preview-${slug}`}
-          >
-            <span class="data">{label}</span>
-            <span class="row-text">
-              <b>{data.title.split(':')[0]}</b>
-              <p>{data.summary}</p>
-              <span class="data inline-term">{label}</span>
-            </span>
-            <Arrow />
-          </a>
-          <template id={`preview-${slug}`}>
-            <div class="preview-page">
-              {data.images[0] && (
-                <Image
-                  class="preview-shot"
-                  src={data.images[0]}
-                  alt=""
-                  widths={[560]}
-                  sizes="256px"
-                />
-              )}
-              <b class="preview-title">{data.title.split(':')[0]}</b>
-            </div>
-            <p class="preview-meta">
+    <div class="terms" data-preview-edge>
+      {groups.map(({ term, label, photo, products: list }) => (
+        <section class="group" data-term={term}>
+          {photo ? (
+            <a
+              class="term link"
+              href={photo.src}
+              data-sheet={`class-${term}`}
+              data-preview={`preview-class-${term}`}
+            >
               {label}
-              {data.link && ' · Live'} · {data.team.length}{' '}
-              {data.team.length === 1 ? 'student' : 'students'}
-            </p>
-          </template>
-        </li>
+            </a>
+          ) : (
+            <span class="term">{label}</span>
+          )}
+          {photo && (
+            <template id={`preview-class-${term}`}>
+              <Image
+                class="preview-photo"
+                src={photo.image}
+                alt=""
+                widths={[560]}
+                sizes="280px"
+              />
+              <p class="preview-meta">
+                The {label} class · {list.length}{' '}
+                {list.length === 1 ? 'project' : 'projects'}
+              </p>
+            </template>
+          )}
+          <ul class="plain-list list" data-pill>
+            {list.map(({ id, slug, data }) => (
+              <li
+                data-text={[
+                  data.title,
+                  data.summary,
+                  data.description,
+                  data.built,
+                  ...data.team,
+                ]
+                  .join(' ')
+                  .toLowerCase()}
+              >
+                <a
+                  class="row product"
+                  href={href(`/projects/${id}/`)}
+                  data-sheet={slug}
+                  data-preview={`preview-${slug}`}
+                >
+                  <span class="row-text">
+                    <b>{data.title.split(':')[0]}</b>
+                    <p>{data.summary}</p>
+                  </span>
+                  <Arrow />
+                </a>
+                <template id={`preview-${slug}`}>
+                  <div class="preview-page">
+                    {data.images[0] && (
+                      <Image
+                        class="preview-shot"
+                        src={data.images[0]}
+                        alt=""
+                        widths={[560]}
+                        sizes="256px"
+                      />
+                    )}
+                    <b class="preview-title">{data.title.split(':')[0]}</b>
+                  </div>
+                  <p class="preview-meta">
+                    {label}
+                    {data.link && ' · Live'} · {data.team.length}{' '}
+                    {data.team.length === 1 ? 'student' : 'students'}
+                  </p>
+                </template>
+              </li>
+            ))}
+          </ul>
+        </section>
       ))}
-    </ul>
+    </div>
     <p class="none" hidden data-none>
       No projects match. Try fewer words or more terms.
     </p>
   </div>
 
+  {groups.map(({ term, label, photo }) =>
+    photo ? (
+      <dialog
+        class="sheet"
+        id={`sheet-class-${term}`}
+        aria-labelledby={`title-class-${term}`}
+      >
+        <form method="dialog">
+          <button class="close">Close</button>
+        </form>
+        <span class="data">{label}</span>
+        <h2 class="sheet-title" id={`title-class-${term}`}>
+          The {label} class
+        </h2>
+        <Image
+          class="sheet-photo"
+          src={photo.image}
+          alt={`The ${label} class`}
+          widths={[560, 1120]}
+          sizes="(width < 45rem) 100vw, 30rem"
+        />
+      </dialog>
+    ) : null,
+  )}
   {products.map(({ id, label, slug, data }) => (
     <dialog
       class="sheet"
@@ -243,10 +271,10 @@ const [newestPhoto, ...olderPhotos] = photos;
     const options = [
       ...menu.querySelectorAll<HTMLInputElement>('[data-term-option]'),
     ];
-    const rows = [...document.querySelectorAll<HTMLElement>('.list > li')];
+    const groups = [...document.querySelectorAll<HTMLElement>('.group')];
 
-    // Shows the rows in a checked term whose text holds every typed word;
-    // no term checked reads as every term.
+    // Shows the rows in a checked term whose text holds every typed word,
+    // and only the terms left with a row; no term checked reads as every term.
     const filter = () => {
       const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
       const checked = options.filter((option) => option.checked);
@@ -254,14 +282,20 @@ const [newestPhoto, ...olderPhotos] = photos;
         (checked.length > 0 ? checked : options).map(({ value }) => value),
       );
       let shown = 0;
-      for (const row of rows) {
-        const text = row.dataset.text ?? '';
-        row.hidden =
-          !terms.has(row.dataset.term ?? '') ||
-          !words.every((word) => text.includes(word));
-        if (!row.hidden) shown += 1;
+      let total = 0;
+      for (const group of groups) {
+        const picked = terms.has(group.dataset.term ?? '');
+        let inGroup = 0;
+        for (const row of group.querySelectorAll<HTMLElement>('li')) {
+          const text = row.dataset.text ?? '';
+          row.hidden = !picked || !words.every((word) => text.includes(word));
+          if (!row.hidden) inGroup += 1;
+          total += 1;
+        }
+        group.hidden = inGroup === 0;
+        shown += inGroup;
       }
-      count.textContent = `${shown} of ${rows.length}`;
+      count.textContent = `${shown} of ${total}`;
       none.hidden = shown > 0;
       pickLabel.textContent =
         checked.length === 0 || checked.length === options.length
@@ -461,7 +495,7 @@ const [newestPhoto, ...olderPhotos] = photos;
     font-size: var(--text-sm);
   }
 
-  .list {
+  .terms {
     margin-top: var(--space-2);
   }
 
@@ -472,32 +506,40 @@ const [newestPhoto, ...olderPhotos] = photos;
     white-space: nowrap;
   }
 
-  /* The newest class, wide under the intro; older classes in its caption. */
-  .class-photo {
-    margin-top: 3rem;
+  /*
+   * One block per term: its name in the label column, linked to its class
+   * photo, beside its rows. Phones put the name above the rows instead.
+   */
+  .group {
+    display: grid;
+    grid-template-columns: var(--row-label) minmax(0, 1fr);
+    gap: 0 var(--space-6);
+    align-items: start;
+    border-bottom: 1px solid var(--color-rule);
   }
 
-  .class-photo img {
+  .group:last-child {
+    border-bottom: 0;
+  }
+
+  .term {
+    position: sticky;
+    top: calc(var(--header-height) + var(--space-4));
+    justify-self: start;
+    padding-block: 0.8125rem;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .product {
+    grid-template-columns: minmax(0, 1fr) 0.75rem;
+  }
+
+  .sheet :global(.sheet-photo) {
     width: 100%;
     height: auto;
+    margin-top: var(--space-6);
     border-radius: var(--radius);
-  }
-
-  .class-photo figcaption {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: var(--space-2) var(--space-6);
-    margin-top: var(--space-3);
-    color: var(--color-text-muted);
-    font-size: var(--text-xs);
-  }
-
-  .earlier {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-2) var(--space-4);
   }
 
   /* The sheet: a page-height panel from the right, its backdrop a frosted scrim. */
@@ -651,23 +693,19 @@ const [newestPhoto, ...olderPhotos] = photos;
     object-fit: contain;
   }
 
-  .inline-term {
-    display: none;
-  }
-
   @media (width < 45rem) {
-    /* Phones: the term moves under the summary, where it has room. */
-    .product {
-      grid-template-columns: minmax(0, 1fr) 0.75rem;
+    /* Phones: each term's name heads its rows. */
+    .group {
+      grid-template-columns: minmax(0, 1fr);
     }
 
-    .product > .data,
+    .term {
+      position: static;
+      padding-block: var(--space-4) var(--space-1);
+    }
+
     .count {
       display: none;
-    }
-
-    .inline-term {
-      display: block;
     }
 
     .sheet {
