@@ -1,12 +1,11 @@
 ---
 /**
  * This term's teaching team as portraits, then everyone who has taught the
- * course on one shared timeline: a column per term, and a named block for
- * each unbroken run of terms someone taught.
+ * course on a vertical timeline of the terms people joined, newest first.
  *
- * People whose terms never overlap share a lane, so the timeline is only
- * as tall as the busiest term, and grows sideways, a column a term, inside
- * its own scroller that opens on the newest term.
+ * Each person appears once, at their first term, with the term they left,
+ * so the history grows downward by one short entry a term and reads the
+ * same on a phone as on a desktop.
  */
 import { Image } from 'astro:assets';
 import PageHeader from '../../components/PageHeader.astro';
@@ -17,41 +16,19 @@ import {
   getCurrentStaff,
   getCurrentTerm,
   getSite,
-  getRoster,
+  getStaffJoins,
   ROLE_NAMES,
 } from '../../lib/course';
 import { href } from '../../lib/paths';
 import { formatSession } from '@tac/content';
 
-const [site, term, staff, roster] = await Promise.all([
+const [site, term, staff, joins] = await Promise.all([
   getSite(),
   getCurrentTerm(),
   getCurrentStaff(),
-  getRoster(),
+  getStaffJoins(),
 ]);
-// 'Fall 2026' becomes 'F26', short enough for narrow columns.
-const shortLabel = (label: string) => {
-  const [season = '', year = ''] = label.split(' ');
-  return `${season.slice(0, 1)}${year.slice(2)}`;
-};
-const span = (from: number, to: number) => {
-  const first = roster.terms[from]?.label;
-  return from === to ? first : `${first}–${roster.terms[to]?.label}`;
-};
-const people = [
-  ...new Map(
-    roster.groups.flatMap((group) =>
-      group.people.map(({ person }) => [person.id, person] as const),
-    ),
-  ).values(),
-];
-// Rows: the term labels, then each role's lanes, a thin gap between roles.
-const firstRow = roster.groups.map((_, index) =>
-  roster.groups.slice(0, index).reduce((row, { lanes }) => row + lanes + 1, 2),
-);
-const rows = `auto ${roster.groups
-  .map(({ lanes }) => `repeat(${lanes}, 2rem)`)
-  .join(' 0.375rem ')}`;
+const people = joins.flatMap((join) => join.people);
 
 const initials = (name: string) =>
   name
@@ -115,202 +92,157 @@ const description = `The ${term.label} instructors and teaching assistants of ${
 
   <Section id="over-the-years" label="Over the years">
     <span slot="aside" class="data">
-      {people.length} people · {roster.terms.length} terms
+      {people.length} people since {joins.at(-1)?.label}
     </span>
-    <div class="timeline" data-timeline data-preview-edge>
-      <div
-        class="timeline-grid"
-        style={`--n: ${roster.terms.length}; --rows: ${rows}`}
-      >
-        {roster.terms.map(({ id, label }, index) => (
-          <span
-            class:list={['term', 'data', { now: id === term.id }]}
-            style={`--a: ${index + 1}`}
-            aria-hidden="true"
-          >
-            {shortLabel(label)}
-          </span>
-        ))}
-        {roster.terms.map((_, index) => (
-          <i class="column" style={`--a: ${index + 1}`} aria-hidden="true" />
-        ))}
-        {roster.groups.flatMap(({ role, people: members }, group) =>
-          members.flatMap(({ person, lane, runs }) =>
-            runs.map(([from, to]) => (
-              <a
-                class:list={['block', role]}
-                href={href(`/team/${person.id}/`)}
-                style={`--a: ${from + 1}; --b: ${to + 2}; --r: ${(firstRow[group] ?? 2) + lane}`}
-                data-preview={`preview-${person.id}`}
-              >
-                {person.data.photo ? (
-                  <Image
-                    class="block-face"
-                    src={person.data.photo}
-                    alt=""
-                    width={40}
-                    height={40}
-                  />
-                ) : (
-                  <span class="block-face initials" aria-hidden="true">
-                    {person.data.name[0]}
+    <ol class="plain-list joins" data-preview-edge>
+      {joins.map(({ id, label, people: joined }) => (
+        <li class="join">
+          <span class="data when">{label}</span>
+          <i class:list={['dot', { now: id === term.id }]} aria-hidden="true" />
+          <ul class="plain-list joined">
+            {joined.map(({ person, role, until }) => (
+              <li>
+                <a
+                  class:list={['chip', role]}
+                  href={href(`/team/${person.id}/`)}
+                  data-preview={`preview-${person.id}`}
+                >
+                  {person.data.photo ? (
+                    <Image
+                      class="chip-face"
+                      src={person.data.photo}
+                      alt=""
+                      width={48}
+                      height={48}
+                    />
+                  ) : (
+                    <span class="chip-face initials" aria-hidden="true">
+                      {person.data.name[0]}
+                    </span>
+                  )}
+                  {person.data.name}
+                  <span class="data until">
+                    <span class="visually-hidden">{ROLE_NAMES[role]}, </span>
+                    {until ? `to ${until}` : 'now'}
                   </span>
-                )}
-                <span class="block-name">{person.data.name}</span>
-                <span class="visually-hidden">
-                  , {ROLE_NAMES[role]}, {span(from, to)}
-                </span>
-              </a>
-            )),
-          ),
-        )}
-      </div>
-    </div>
-    <p class="timeline-key data">
-      <span>
-        <i class="swatch instructor" />
-        Instructor
-      </span>
-      <span>
-        <i class="swatch teachingAssistant" />
-        Teaching assistant
-      </span>
-    </p>
-    {people.map((person) => (
+                </a>
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ol>
+    {people.map(({ person }) => (
       <PersonPreview person={person} />
     ))}
   </Section>
 </BaseLayout>
 
-<script>
-  // Open each timeline on its newest terms; older ones scroll in from the left.
-  document.addEventListener('astro:page-load', () => {
-    for (const timeline of document.querySelectorAll('[data-timeline]')) {
-      timeline.scrollLeft = timeline.scrollWidth;
-    }
-  });
-</script>
-
 <style>
   /*
-   * The shared timeline, in the language of usched's week: a faint track
-   * per term, and a rounded block per run of terms someone taught.
+   * The history: term labels down the left, a hairline spine with a dot
+   * per term, and the people who joined that term as chips beside it.
    */
-  .timeline {
-    max-width: 46rem;
-    margin-top: var(--space-6);
-    overflow-x: auto;
-    scrollbar-width: thin;
+  .joins {
+    position: relative;
+    margin-top: var(--space-4);
   }
 
-  .timeline-grid {
+  .joins::before {
+    position: absolute;
+    top: 1.25rem;
+    bottom: 1.25rem;
+    left: calc(var(--row-label) + 0.75rem - 0.5px);
+    width: 1px;
+    background: var(--color-rule);
+    content: '';
+  }
+
+  .join {
     display: grid;
-    grid-template-rows: var(--rows);
-    grid-template-columns: repeat(var(--n), minmax(6.5rem, 1fr));
-    gap: 4px;
+    grid-template-columns: var(--row-label) 1.5rem minmax(0, 1fr);
+    align-items: start;
+    padding-block: 0.5rem;
   }
 
-  .timeline-grid > * {
-    grid-column: var(--a) / var(--b, auto);
+  .when {
+    padding-top: 0.375rem;
   }
 
-  .term {
-    grid-row: 1;
-    padding-bottom: var(--space-1);
-    text-align: center;
+  .dot {
+    position: relative;
+    justify-self: center;
+    width: 9px;
+    height: 9px;
+    margin-top: 0.625rem;
+    border-radius: 50%;
+    background: var(--color-bg);
+    box-shadow: 0 0 0 1.5px var(--color-text-subtle);
   }
 
-  .term.now {
-    color: var(--color-text);
+  .dot.now {
+    background: var(--color-brand);
+    box-shadow: none;
   }
 
-  .column {
-    grid-row: 2 / -1;
-    border-radius: 8px;
-    background: var(--color-wash);
-  }
-
-  .block {
+  .joined {
     display: flex;
-    grid-row: var(--r);
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .chip {
+    display: inline-flex;
     align-items: center;
-    gap: 0.375rem;
-    min-width: 0;
-    padding-inline: 0.25rem 0.5rem;
-    border-radius: 6px;
-    font-size: 0.8125rem;
+    gap: 0.4375rem;
+    padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-text) 7%, var(--color-bg));
+    font-size: var(--text-sm);
     transition: background-color var(--duration-fast) var(--ease);
   }
 
-  .block.instructor {
+  .chip:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--color-text) 13%, var(--color-bg));
+  }
+
+  .chip.instructor {
     background: var(--color-text);
     color: var(--color-bg);
   }
 
-  .block.teachingAssistant {
-    background: color-mix(in srgb, var(--color-text) 11%, var(--color-bg));
-  }
-
-  .block.teachingAssistant:is(:hover, :focus-visible) {
-    background: color-mix(in srgb, var(--color-text) 18%, var(--color-bg));
-  }
-
-  .block.instructor:is(:hover, :focus-visible) {
+  .chip.instructor:is(:hover, :focus-visible) {
     background: color-mix(in srgb, var(--color-text) 85%, var(--color-bg));
   }
 
-  .block-face {
+  .chip-face {
     flex: none;
-    width: 1.25rem;
-    height: 1.25rem;
+    width: 1.5rem;
+    height: 1.5rem;
     border-radius: 50%;
     object-fit: cover;
     filter: grayscale(1);
     transition: filter var(--duration-slow) var(--ease);
   }
 
-  .block:is(:hover, :focus-visible) .block-face {
+  .chip:is(:hover, :focus-visible) .chip-face {
     filter: none;
   }
 
-  .block-face.initials {
+  .chip-face.initials {
     display: grid;
     place-items: center;
     background: var(--color-bg);
     color: var(--color-text-subtle);
+    font-size: 0.6875rem;
+  }
+
+  .until {
     font-size: 0.625rem;
   }
 
-  .block-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .timeline-key {
-    display: flex;
-    gap: var(--space-6);
-    margin-top: var(--space-4);
-  }
-
-  .timeline-key span {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .swatch {
-    width: 1rem;
-    height: 0.625rem;
-    border-radius: 3px;
-  }
-
-  .swatch.instructor {
-    background: var(--color-text);
-  }
-
-  .swatch.teachingAssistant {
-    background: color-mix(in srgb, var(--color-text) 11%, var(--color-bg));
+  .chip.instructor .until {
+    color: color-mix(in srgb, var(--color-bg) 70%, transparent);
   }
 
   .cards {
@@ -351,7 +283,7 @@ const description = `The ${term.label} instructors and teaching assistants of ${
 
   .name {
     font-family: var(--font-serif);
-    font-size: 1.75rem;
+    font-size: 1.5rem;
     font-weight: var(--weight-regular);
     letter-spacing: -0.01em;
     line-height: 1.1;
@@ -394,6 +326,32 @@ const description = `The ${term.label} instructors and teaching assistants of ${
 
     .card > * {
       grid-column: 2;
+    }
+
+    /* The spine moves to the left edge, each term's label over its people. */
+    .joins::before {
+      left: calc(0.625rem - 0.5px);
+    }
+
+    .join {
+      grid-template-columns: 1.25rem minmax(0, 1fr);
+      row-gap: var(--space-2);
+    }
+
+    .when,
+    .joined {
+      grid-column: 2;
+    }
+
+    .dot {
+      grid-row: 1;
+      grid-column: 1;
+      margin-top: 0.375rem;
+    }
+
+    .when {
+      grid-row: 1;
+      padding-top: 0;
     }
 
     /* Round, like the portrait on the person's page it morphs into. */

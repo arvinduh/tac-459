@@ -12,7 +12,6 @@ import {
   type EventText,
   formatRuns,
   type MeetingSeries,
-  placeInLanes,
   termLabel,
   termRank,
   toRuns,
@@ -168,44 +167,48 @@ export async function getTeachingRecord(personId: string) {
 }
 
 /**
- * Returns the staff history as one shared timeline: the terms that had
- * staff, oldest first, and per role (instructors, then teaching
- * assistants) the people who held it, packed into the fewest lanes.
+ * Returns the staff history as the terms people joined, newest first: each
+ * term with whoever first taught then, their role that term, and the last
+ * term they taught (`null` while they still teach).
  *
- * People whose terms never overlap share a lane, so a role takes only as
- * many lanes as its busiest term, however many years the course runs.
- * Term positions count from 0.
+ * A person appears once, at their first term, however long they stay, so
+ * the history grows by one short entry a term.
  */
-export async function getRoster() {
-  const terms = (await getTermsInOrder()).filter(
-    ({ data }) => data.staff.length > 0,
+export async function getStaffJoins() {
+  const [terms, current] = await Promise.all([
+    getTermsInOrder(),
+    getCurrentTerm(),
+  ]);
+  const people = new Map<
+    string,
+    { first: number; last: number; role: (typeof ROLES)[number] }
+  >();
+  terms.forEach(({ data }, index) => {
+    for (const { person, role } of data.staff) {
+      const seen = people.get(person.id);
+      if (seen) seen.last = index;
+      else people.set(person.id, { first: index, last: index, role });
+    }
+  });
+  const now = terms.findIndex(({ id }) => id === current.id);
+  const joins = await Promise.all(
+    terms.map(async ({ id }, index) => ({
+      id,
+      label: termLabel(id),
+      people: await Promise.all(
+        [...people]
+          .filter(([, { first }]) => first === index)
+          .toSorted(
+            ([, a], [, b]) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role),
+          )
+          .map(async ([personId, { role, last }]) => {
+            const person = await getEntry('people', personId);
+            if (!person) throw new Error(`Person '${personId}' is missing`);
+            const until = last >= now ? null : termLabel(terms[last]!.id);
+            return { person, role, until };
+          }),
+      ),
+    })),
   );
-  const groups = await Promise.all(
-    ROLES.map(async (role) => {
-      const served = new Map<string, number[]>();
-      terms.forEach(({ data }, index) => {
-        for (const member of data.staff) {
-          if (member.role !== role) continue;
-          const id = member.person.id;
-          served.set(id, [...(served.get(id) ?? []), index]);
-        }
-      });
-      const placed = placeInLanes(
-        [...served].map(([id, held]) => ({ id, terms: held })),
-      );
-      const people = await Promise.all(
-        placed.map(async ({ id, lane, runs }) => {
-          const person = await getEntry('people', id);
-          if (!person) throw new Error(`Person '${id}' is missing`);
-          return { person, lane, runs };
-        }),
-      );
-      const lanes = Math.max(0, ...people.map(({ lane }) => lane + 1));
-      return { role, lanes, people };
-    }),
-  );
-  return {
-    terms: terms.map(({ id }) => ({ id, label: termLabel(id) })),
-    groups: groups.filter(({ people }) => people.length > 0),
-  };
+  return joins.filter((term) => term.people.length > 0).toReversed();
 }

@@ -1,7 +1,7 @@
 ---
 /**
- * What past teams shipped in the capstone: one line per product, newest
- * term first, with tabs that narrow the list to one term.
+ * What past teams shipped in the capstone: one row per product, newest
+ * term first, with a search field and a term filter that narrow the list.
  *
  * Every row is a plain link to the product's own page, so the archive
  * works and indexes without script. With script, a row opens the product
@@ -53,21 +53,61 @@ const firstYear = terms.at(-1)?.id.split('-')[1];
   />
 
   <div class="page-width">
-    <div class="tabs settle" style="--i: 2" role="toolbar" aria-label="Term">
-      <button type="button" aria-pressed="true" data-term="">
-        All
+    <div class="bar settle" style="--i: 2">
+      <label class="search">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="7" cy="7" r="4.5" />
+          <path d="M10.5 10.5 14 14" />
+        </svg>
+        <span class="visually-hidden">Search projects</span>
+        <input
+          type="search"
+          placeholder={`Search ${products.length} projects`}
+          autocomplete="off"
+          data-search
+        />
+      </label>
+      <button type="button" class="pick" popovertarget="term-menu" data-pick>
+        <span data-pick-label>All terms</span>
+        <svg viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M3 4.5 6 7.5 9 4.5" />
+        </svg>
       </button>
-      {terms.map(({ id, label }) => (
-        <button type="button" aria-pressed="false" data-term={id}>
-          {label}
-        </button>
-      ))}
-      <span class="ink" aria-hidden="true"></span>
+      <fieldset id="term-menu" class="menu" popover>
+        <legend class="visually-hidden">Terms</legend>
+        {terms.map(({ id, label, projects }) => (
+          <label class="option">
+            <input
+              type="checkbox"
+              value={id}
+              checked
+              data-label={label}
+              data-term-option
+            />
+            {label}
+            <span class="data">{projects.length}</span>
+          </label>
+        ))}
+      </fieldset>
+      <span class="data count" aria-live="polite" data-count>
+        {products.length} of {products.length}
+      </span>
     </div>
 
     <ul class="plain-list list" data-pill>
       {products.map(({ id, term, label, slug, data }) => (
-        <li data-term={term}>
+        <li
+          data-term={term}
+          data-text={[
+            data.title,
+            data.summary,
+            data.description,
+            data.built,
+            ...data.team,
+          ]
+            .join(' ')
+            .toLowerCase()}
+        >
           <a
             class="row product"
             href={href(`/projects/${id}/`)}
@@ -104,6 +144,9 @@ const firstYear = terms.at(-1)?.id.split('-')[1];
         </li>
       ))}
     </ul>
+    <p class="none" hidden data-none>
+      No projects match. Try fewer words or more terms.
+    </p>
 
     {photos.length > 0 && (
       <p class="photos">
@@ -169,35 +212,62 @@ const firstYear = terms.at(-1)?.id.split('-')[1];
 </BaseLayout>
 
 <script>
-  /** Wires the term tabs, the rows' sheets and the sheets' thumbnails. */
+  /** Wires the search, the term filter, the rows' sheets and thumbnails. */
   function start(): void {
-    const tabs = document.querySelector<HTMLElement>('.tabs');
-    const ink = tabs?.querySelector<HTMLElement>('.ink');
-    if (!tabs || !ink) return;
-    const buttons = [...tabs.querySelectorAll<HTMLButtonElement>('button')];
+    const search = document.querySelector<HTMLInputElement>('[data-search]');
+    const pick = document.querySelector<HTMLElement>('[data-pick]');
+    const menu = document.querySelector<HTMLElement>('#term-menu');
+    const pickLabel = document.querySelector<HTMLElement>('[data-pick-label]');
+    const count = document.querySelector<HTMLElement>('[data-count]');
+    const none = document.querySelector<HTMLElement>('[data-none]');
+    if (!search || !pick || !menu || !pickLabel || !count || !none) return;
+    const options = [
+      ...menu.querySelectorAll<HTMLInputElement>('[data-term-option]'),
+    ];
     const rows = [...document.querySelectorAll<HTMLElement>('.list > li')];
 
-    const moveInk = (button: HTMLElement) => {
-      const inset = button === buttons[0] ? 0 : 14;
-      ink.style.transform = `translateX(${button.offsetLeft + inset}px) scaleX(${button.offsetWidth - inset - 14})`;
+    // Shows the rows in a checked term whose text holds every typed word;
+    // no term checked reads as every term.
+    const filter = () => {
+      const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+      const checked = options.filter((option) => option.checked);
+      const terms = new Set(
+        (checked.length > 0 ? checked : options).map(({ value }) => value),
+      );
+      let shown = 0;
+      for (const row of rows) {
+        const text = row.dataset.text ?? '';
+        row.hidden =
+          !terms.has(row.dataset.term ?? '') ||
+          !words.every((word) => text.includes(word));
+        if (!row.hidden) shown += 1;
+      }
+      count.textContent = `${shown} of ${rows.length}`;
+      none.hidden = shown > 0;
+      pickLabel.textContent =
+        checked.length === 0 || checked.length === options.length
+          ? 'All terms'
+          : checked.length === 1
+            ? (checked[0]?.dataset.label ?? '')
+            : `${checked.length} terms`;
     };
+    search.addEventListener('input', filter);
+    for (const option of options) option.addEventListener('change', filter);
 
-    for (const button of buttons) {
-      button.addEventListener('click', () => {
-        for (const other of buttons) {
-          other.setAttribute('aria-pressed', String(other === button));
-        }
-        moveInk(button);
-        const term = button.dataset.term;
-        const filter = () => {
-          for (const row of rows)
-            row.hidden = !!term && row.dataset.term !== term;
-        };
-        if (document.startViewTransition) document.startViewTransition(filter);
-        else filter();
-      });
-    }
-    moveInk(buttons[0]!);
+    // The menu opens under its button and closes as the page scrolls.
+    menu.addEventListener('beforetoggle', (event) => {
+      if ((event as ToggleEvent).newState !== 'open') return;
+      const rect = pick.getBoundingClientRect();
+      menu.style.top = `${rect.bottom + 6}px`;
+      menu.style.left = `${rect.right}px`;
+    });
+    addEventListener(
+      'scroll',
+      () => {
+        if (menu.matches(':popover-open')) menu.hidePopover();
+      },
+      { passive: true },
+    );
 
     // A plain click opens the sheet; modified clicks still follow the link.
     for (const link of document.querySelectorAll<HTMLAnchorElement>(
@@ -241,47 +311,120 @@ const firstYear = terms.at(-1)?.id.split('-')[1];
 </script>
 
 <style>
-  .tabs {
-    position: relative;
+  /* The search field, the term button and the count, on one line. */
+  .bar {
     display: flex;
-    gap: var(--space-1);
+    align-items: center;
+    gap: var(--space-3);
     margin-top: 3rem;
-    overflow-x: auto;
+    padding-bottom: var(--space-3);
     border-bottom: 1px solid var(--color-rule);
-    font-size: var(--text-xs);
-    scrollbar-width: none;
   }
 
-  .tabs button {
-    padding: var(--space-2) 14px var(--space-3);
+  .search,
+  .pick {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 2.25rem;
+    padding-inline: 0.75rem;
+    border-radius: 8px;
+    background: var(--color-wash);
+    font-size: var(--text-sm);
+  }
+
+  .search {
+    flex: 1;
     color: var(--color-text-subtle);
-    white-space: nowrap;
-    transition: color var(--duration-fast) var(--ease);
+    transition: box-shadow var(--duration-fast) var(--ease);
   }
 
-  .tabs button:first-of-type {
-    padding-left: 0;
+  .search:focus-within {
+    box-shadow: 0 0 0 1px var(--color-rule);
   }
 
-  .tabs button:hover,
-  .tabs button[aria-pressed='true'] {
+  .search svg,
+  .pick svg {
+    flex: none;
+    width: 0.875rem;
+    height: 0.875rem;
+    fill: none;
+    stroke: currentcolor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.5;
+  }
+
+  .search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: none;
     color: var(--color-text);
+    font: inherit;
+    outline: none;
   }
 
-  .ink {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 1px;
-    height: 1px;
-    background: var(--color-text);
-    transform-origin: 0 0;
-    transition: transform var(--duration-base) var(--ease);
+  .pick {
+    white-space: nowrap;
   }
 
-  /* A reading width, leaving the margin beside the list for previews. */
+  .pick svg {
+    width: 0.75rem;
+    color: var(--color-text-subtle);
+  }
+
+  /* The term menu: frosted like a preview, hung from its button's edge. */
+  .menu {
+    position: fixed;
+    inset: auto;
+    width: 13rem;
+    margin: 0;
+    padding: 0.375rem;
+    border: 1px solid var(--color-rule);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--color-bg) 92%, transparent);
+    backdrop-filter: blur(18px);
+    translate: -100% 0;
+  }
+
+  .menu:popover-open {
+    display: grid;
+  }
+
+  .option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0.375rem 0.5rem;
+    border-radius: 6px;
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+
+  .option:hover {
+    background: var(--color-wash);
+  }
+
+  .option input {
+    accent-color: var(--color-text);
+  }
+
+  .option .data {
+    margin-left: auto;
+  }
+
+  .count {
+    white-space: nowrap;
+  }
+
+  .none {
+    padding-block: var(--space-6);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
   .list {
-    max-width: 46rem;
     margin-top: var(--space-2);
   }
 
@@ -462,7 +605,8 @@ const firstYear = terms.at(-1)?.id.split('-')[1];
       grid-template-columns: minmax(0, 1fr) 0.75rem;
     }
 
-    .product > .data {
+    .product > .data,
+    .count {
       display: none;
     }
 
