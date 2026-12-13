@@ -3,7 +3,8 @@
   "type": "object",
   "properties": {
     "title": {
-      "type": "string"
+      "type": "string",
+      "description": "The full name, e.g. 'BriefTube: AI-Powered YouTube Video Summarizer'. Lists show only the part before a colon."
     },
     "team": {
       "minItems": 1,

@@ -100,8 +100,12 @@ npm run new -- project fall-2026 "Study Buddy AI"
 
 This creates `src/content/projects/fall-2026/study-buddy-ai/project.json`. Fill
 in the template and drop the screenshots into that folder. They show in name
-order, so name them `1`, `2`, `3`; the first is the cover. Drop the class photo
-into the term's folder (`src/content/terms/fall-2026/`).
+order, so name them `1`, `2`, `3`; the first is the cover. In `title`, the words
+before a colon are the short name that lists show
+(`"BriefTube: AI-Powered YouTube Video Summarizer"` lists as BriefTube). Drop
+the class photo, under any name, into the term's folder
+(`src/content/terms/fall-2026/`); the Projects page shows it when someone points
+at or taps that term.
 
 If the product is still online, add its address as `link`. To show it on the
 home page, set `"featured": true` and put a drawing named `art.svg` in the

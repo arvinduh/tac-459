@@ -182,27 +182,36 @@ export function termSchema<I extends z.ZodType, P extends z.ZodType>(
 
 /** A product a past team built: projects/<term>/<slug>/project.json. */
 export function projectSchema<I extends z.ZodType>(image: () => I) {
-  return z.strictObject({
-    title: z.string(),
-    team: z.array(z.string()).min(1),
-    summary: z
-      .string()
-      .max(160)
-      .describe('One sentence for cards and search results.'),
-    description: z.string().describe('What the product does.'),
-    built: z.string().describe('How the team built it.'),
-    link: z
-      .url()
-      .optional()
-      .describe('The live product, if it is still online.'),
-    featured: z
-      .boolean()
-      .default(false)
-      .describe(
-        'Shows the product on the home page with the art.svg beside this file. At most three.',
-      ),
-    images: z.tuple([image()], image(), {
-      error: 'Add at least one screenshot to this folder',
-    }),
-  });
+  return z
+    .strictObject({
+      title: z
+        .string()
+        .describe(
+          "The full name, e.g. 'BriefTube: AI-Powered YouTube Video Summarizer'. Lists show only the part before a colon.",
+        ),
+      team: z.array(z.string()).min(1),
+      summary: z
+        .string()
+        .max(160)
+        .describe('One sentence for cards and search results.'),
+      description: z.string().describe('What the product does.'),
+      built: z.string().describe('How the team built it.'),
+      link: z
+        .url()
+        .optional()
+        .describe('The live product, if it is still online.'),
+      featured: z
+        .boolean()
+        .default(false)
+        .describe(
+          'Shows the product on the home page with the art.svg beside this file. At most three.',
+        ),
+      images: z.tuple([image()], image(), {
+        error: 'Add at least one screenshot to this folder',
+      }),
+    })
+    .transform((project) => ({
+      ...project,
+      name: project.title.split(':')[0]!.trim(),
+    }));
 }

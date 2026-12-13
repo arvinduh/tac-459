@@ -23,8 +23,9 @@ const [site, projectTerms, capstone] = await Promise.all([
   getPart('capstone'),
 ]);
 const terms = projectTerms.filter(({ projects }) => projects.length > 0);
+// Every term with products or a class photo; a photo alone still shows.
 const groups = await Promise.all(
-  terms.map(async ({ id: term, label, projects, classPhoto }) => ({
+  projectTerms.map(async ({ id: term, label, projects, classPhoto }) => ({
     term,
     label,
     photo: classPhoto && {
@@ -75,7 +76,7 @@ const firstYear = terms.at(-1)?.id.split('-')[1];
       </button>
       <fieldset id="term-menu" class="menu" popover>
         <legend class="visually-hidden">Terms</legend>
-        {terms.map(({ id, label, projects }) => (
+        {projectTerms.map(({ id, label, projects }) => (
           <label class="option">
             <input
               class="visually-hidden"
@@ -128,6 +129,7 @@ const firstYear = terms.at(-1)?.id.split('-')[1];
               </p>
             </template>
           )}
+          {list.length === 0 && <p class="empty">Projects not posted yet.</p>}
           <ul class="plain-list list" data-pill>
             {list.map(({ id, slug, data }) => (
               <li
@@ -148,7 +150,7 @@ const firstYear = terms.at(-1)?.id.split('-')[1];
                   data-preview={`preview-${slug}`}
                 >
                   <span class="row-text">
-                    <b>{data.title.split(':')[0]}</b>
+                    <b>{data.name}</b>
                     <p>{data.summary}</p>
                   </span>
                   <Arrow />
@@ -164,7 +166,7 @@ const firstYear = terms.at(-1)?.id.split('-')[1];
                         sizes="256px"
                       />
                     )}
-                    <b class="preview-title">{data.title.split(':')[0]}</b>
+                    <b class="preview-title">{data.name}</b>
                   </div>
                   <p class="preview-meta">
                     {label}
@@ -218,7 +220,7 @@ const firstYear = terms.at(-1)?.id.split('-')[1];
       </form>
       <span class="data">{label}</span>
       <h2 class="sheet-title" id={`title-${slug}`}>
-        {data.title.split(':')[0]}
+        {data.name}
       </h2>
       <p class="sheet-text">{data.description}</p>
       <dl>
@@ -292,7 +294,9 @@ const firstYear = terms.at(-1)?.id.split('-')[1];
           if (!row.hidden) inGroup += 1;
           total += 1;
         }
-        group.hidden = inGroup === 0;
+        // A term with only a class photo shows until a search is typed.
+        const empty = !group.querySelector('li');
+        group.hidden = empty ? !picked || words.length > 0 : inGroup === 0;
         shown += inGroup;
       }
       count.textContent = `${shown} of ${total}`;
@@ -533,6 +537,12 @@ const firstYear = terms.at(-1)?.id.split('-')[1];
 
   .product {
     grid-template-columns: minmax(0, 1fr) 0.75rem;
+  }
+
+  .empty {
+    padding-block: 0.8125rem;
+    color: var(--color-text-subtle);
+    font-size: var(--text-sm);
   }
 
   .sheet :global(.sheet-photo) {
