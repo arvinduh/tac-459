@@ -138,6 +138,8 @@ const fullTitle = title ? `${title} · ${courseCode}` : site.homeTitle;
     <SiteFooter courseCode={courseCode} title={courseTitle} />
     <script>
       import { startIntent, startPills, startPreviews } from '@tac/interact';
+      import { prefetch } from 'astro:prefetch';
+      import { motion } from '../lib/motion';
       import { trackWayBack } from '../lib/way-back';
       startIntent();
       startPreviews();
@@ -152,21 +154,28 @@ const fullTitle = title ? `${title} · ${courseCode}` : site.homeTitle;
         event.viewTransition.ready.catch(() => {});
       });
 
-      // Touch screens have no hover, so a portrait marked `data-warm` turns
-      // to color while it crosses the middle of the screen instead.
-      document.addEventListener('astro:page-load', () => {
-        if (!matchMedia('(hover: none)').matches) return;
-        const observer = new IntersectionObserver(
-          (entries) => {
-            for (const { target, isIntersecting } of entries) {
-              target.classList.toggle('warm', isIntersecting);
-            }
-          },
-          { rootMargin: '-35% 0px -35% 0px' },
-        );
-        for (const item of document.querySelectorAll('[data-warm]')) {
-          observer.observe(item);
-        }
+      // Touch has no hover to prefetch on, so a page starts loading the
+      // moment a finger lands on its link. A first tap only selects, so the
+      // page is usually ready by the second.
+      document.addEventListener(
+        'pointerdown',
+        ({ pointerType, target }) => {
+          if (pointerType === 'mouse' || !(target instanceof Element)) return;
+          const link = target.closest<HTMLAnchorElement>('a[href]');
+          if (link) prefetch(link.href, { ignoreSlowConnection: true });
+        },
+        { passive: true },
+      );
+
+      // The page dims the moment a link is followed, so the click answers
+      // at once even while the next page is still on its way.
+      document.addEventListener('astro:before-preparation', () => {
+        document
+          .getElementById('main-content')
+          ?.animate([{ opacity: 1 }, { opacity: 0.4 }], {
+            ...motion('--duration-fast'),
+            fill: 'forwards',
+          });
       });
     </script>
   </body>

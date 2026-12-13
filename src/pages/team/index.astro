@@ -78,7 +78,7 @@ const description = `The ${term.label} instructors and teaching assistants of ${
         const { name, honorific, photo, summary, positions } = person.data;
         return (
           <li class="settle" style={`--i: ${index + 2}`}>
-            <a class="card" href={href(`/team/${person.id}/`)} data-warm>
+            <a class="card" href={href(`/team/${person.id}/`)}>
               {photo ? (
                 <Image
                   class="photo"

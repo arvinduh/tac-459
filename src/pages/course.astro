@@ -186,6 +186,8 @@ const sizeOf = (id: string) => {
 </BaseLayout>
 
 <script>
+  import { motion } from '../lib/motion';
+
   /**
    * Shows one track at a time and keeps the semester line on what is open:
    * the open week's span, or the picked track's lane when none is open.
@@ -245,12 +247,7 @@ const sizeOf = (id: string) => {
 
     // Weeks slide open and shut on the site's curve, one open at a time,
     // in every browser; the line follows what is open.
-    const root = getComputedStyle(document.documentElement);
-    const ease = root.getPropertyValue('--ease').trim() || 'ease-out';
-    // The token may be minified to seconds ('.32s') or stay in ms ('320ms').
-    const token = root.getPropertyValue('--duration-base').trim();
-    const duration =
-      (parseFloat(token) || 0) * (token.endsWith('ms') ? 1 : 1000);
+    const { duration, easing: ease } = motion('--duration-base');
     const moving = new Map<HTMLDetailsElement, Animation>();
     // Where each week is heading, so a click mid-slide reverses it.
     const goal = new Map<HTMLDetailsElement, boolean>();

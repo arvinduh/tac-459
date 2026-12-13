@@ -94,8 +94,8 @@ where it goes (the course listing, the week's classes, the room).
   (newest term on top) draws each run as a thin bar in a lane: instructors take
   the leftmost lanes, as many as the most instructors in one term, and teaching
   assistants pack into the lanes after them the same way. Pointing at a person
-  lights their bars; on touch screens the row at mid-screen does. Both grow
-  downward, the one direction that works on every screen.
+  lights their bars; on touch screens tapping them does. Both grow downward, the
+  one direction that works on every screen.
 
 Home shows at most three featured products, each with a drawing (`art.svg`
 beside its `project.json`) in the language of usched's loading week: faint
@@ -104,10 +104,10 @@ into place once when first seen and again when the card is pointed at, never
 looping. Each is one bold motif that reads from across a room.
 `ProjectArt.astro` lists the classes a drawing may use.
 
-Portraits and slides are muted (grayscale, or desaturated on a shared mat) until
-pointed at, so photos from different sources read as one set. On touch screens a
-portrait marked `data-warm` turns to color while it crosses the middle of the
-screen instead.
+With a mouse, portraits and slides are muted (grayscale, or desaturated on a
+shared mat) until pointed at, so photos from different sources read as one set.
+Touch screens have no hover to reveal the color, so there every portrait shows
+in color from the start.
 
 ## Pointing, selecting and opening
 

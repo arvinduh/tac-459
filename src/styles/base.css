@@ -452,9 +452,11 @@ a.row:is(:hover, :focus-visible) > .arrow {
   transform: translateX(3px);
 }
 
-/* A portrait crossing mid-screen on a touch screen, in place of hover. */
-:root .warm :is(.portrait, .photo, .face) {
-  filter: none;
+/* Touch screens can't hover to reveal a portrait's color, so show it. */
+@media (hover: none) {
+  html:root :is(.portrait, .photo, .face) {
+    filter: none;
+  }
 }
 
 /* Lists that are layout, not bullets. */
