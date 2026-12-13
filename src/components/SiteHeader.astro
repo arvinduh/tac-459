@@ -1,18 +1,20 @@
 ---
 /**
- * The top of every page: a slim bar holding the course wordmark, linking
- * home, and the menu. It sticks to the top of the window.
+ * The top of every page: the wordmark, linking home, and the page links.
+ * It sticks to the top of the window and holds still during page
+ * transitions, so only the content below moves.
  *
- * It holds still during page transitions so only the content below moves.
+ * Three links fit on any phone, so there is no menu to open.
  */
 import { href } from '../lib/paths';
-import Menu from './Menu.astro';
+import { NAV_LINKS, isCurrentPath } from '../lib/nav';
 
 interface Props {
   courseCode: string;
 }
 
 const { courseCode } = Astro.props;
+const here = Astro.url.pathname;
 ---
 
 <header
@@ -22,35 +24,48 @@ const { courseCode } = Astro.props;
 >
   <div class="page-width header-bar">
     <a class="wordmark" href={href('/')}>
-      {courseCode}
+      {courseCode.toLowerCase()}
+      <i aria-hidden="true"></i>
     </a>
-    <Menu />
+    <nav aria-label="Pages">
+      <ul class="plain-list nav">
+        {NAV_LINKS.map(({ label, path }) => (
+          <li>
+            <a
+              href={href(path)}
+              aria-current={isCurrentPath(here, path) ? 'page' : undefined}
+            >
+              {label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
   </div>
 </header>
 
 <style>
   /*
-   * A Cardinal line tops the bar, and a hairline appears under it once the
-   * page scrolls. The bar is solid paper: a blurred, see-through bar costs
-   * a filter pass on every scrolled frame and shows a seam at the top.
+   * Translucent paper over a light blur, so content passing under the bar
+   * stays a soft shape; a hairline appears once the page scrolls.
    */
   .site-header {
     position: sticky;
     top: 0;
-    z-index: 10;
-    border-top: var(--header-rule) solid var(--color-brand);
+    z-index: 20;
     border-bottom: 1px solid transparent;
-    background: var(--color-bg);
+    background: color-mix(in srgb, var(--color-bg) 86%, transparent);
+    backdrop-filter: blur(12px);
   }
 
   @supports (animation-timeline: scroll()) {
     .site-header {
-      /* Longhands only; see .reveal in base.css. */
+      /* Longhands only: a minifier folds the shorthand and timeline together. */
       animation-name: header-rule;
       animation-fill-mode: both;
       animation-timing-function: linear;
       animation-timeline: scroll();
-      animation-range: 0 var(--space-16);
+      animation-range: 0 var(--space-4);
     }
   }
 
@@ -65,13 +80,51 @@ const { courseCode } = Astro.props;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-8);
-    height: calc(var(--header-height) - var(--header-rule) - 1px);
+    height: var(--header-height);
+    font-size: var(--text-xs);
   }
 
   .wordmark {
-    color: var(--color-brand);
-    font: var(--weight-semibold) var(--text-sm) / 1 var(--font-mono);
-    letter-spacing: 0.04em;
-    text-decoration: none;
+    font-weight: var(--weight-medium);
+  }
+
+  /* The one Cardinal mark in the bar. */
+  .wordmark i {
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    margin-left: 6px;
+    border-radius: 50%;
+    background: var(--color-brand);
+    vertical-align: 2px;
+  }
+
+  .nav {
+    display: flex;
+    gap: 1.375rem;
+  }
+
+  .nav a {
+    display: block;
+    color: var(--color-text-subtle);
+    transition: color var(--duration-fast) var(--ease);
+  }
+
+  .nav a:is(:hover, :focus-visible, [aria-current]) {
+    color: var(--color-text);
+  }
+
+  .nav a[aria-current]::after {
+    content: '';
+    display: block;
+    height: 1px;
+    margin-top: 2px;
+    background: var(--color-text);
+  }
+
+  @media (width < 45rem) {
+    .nav {
+      gap: var(--space-4);
+    }
   }
 </style>

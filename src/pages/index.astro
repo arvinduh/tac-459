@@ -1,11 +1,13 @@
 ---
 /**
- * The home page: the course's promise, then the semester it takes.
+ * The home page: the course's promise, then the semester it takes, what
+ * students learn, what they ship and who teaches it.
  *
- * The first screen holds the headline, the blurb, the class facts and the
- * semester line, whose bars open each part in place. The line is the
- * page's only picture, and it is real course information. The people
- * teaching follow. Every value comes from content files.
+ * Every section is a head over plain rows, and every row that has weeks
+ * lights them on the semester line while pointed at, so the line is the
+ * page's one picture and its index. The Course, Projects and Team pages
+ * hold the detail; each section links onward. Every value comes from
+ * content files.
  */
 import Arrow from '../components/Arrow.astro';
 import PersonRow from '../components/PersonRow.astro';
@@ -18,27 +20,46 @@ import {
   getCurrentTerm,
   getModules,
   getOverview,
+  getProjectTerms,
   getSite,
   ROLE_NAMES,
 } from '../lib/course';
 import { href } from '../lib/paths';
 import { courseSchema } from '../lib/schema';
 import {
-  buildLanes,
   formatTimes,
   googleCalendarUrl,
   mapUrl,
+  moduleSpans,
   scheduleUrl,
+  type Span,
 } from '@tac/content';
 
-const site = await getSite();
-const term = await getCurrentTerm();
-const overview = await getOverview();
-const staff = await getCurrentStaff();
+const [site, term, overview, staff, modules, projectTerms] = await Promise.all([
+  getSite(),
+  getCurrentTerm(),
+  getOverview(),
+  getCurrentStaff(),
+  getModules(),
+  getProjectTerms(),
+]);
 const instructors = staff.filter(({ role }) => role === 'instructor');
-const modules = await getModules();
 const parts = overview.parts.toSorted((a, b) => a.weeks.from - b.weeks.from);
-const { last, lanes } = buildLanes(parts, modules);
+const curriculum = parts.find(({ id }) => id === 'curriculum');
+const spans = curriculum ? moduleSpans(modules, curriculum.weeks) : [];
+
+// The headline's closing words, marked with asterisks, set in italic.
+const [lead = '', promise = ''] = overview.headline.split(/\*(.+)\*/);
+
+const products = projectTerms.flatMap(({ projects, label }) =>
+  projects.map((project) => ({ ...project, term: label })),
+);
+const recent = products.slice(0, 4);
+const firstYear = projectTerms.at(-1)?.id.split('-')[1];
+
+const pad = (week: number) => String(week).padStart(2, '0');
+const weeksLabel = ({ from, to }: Span) =>
+  from === to ? `Week ${pad(from)}` : `Weeks ${pad(from)}–${pad(to)}`;
 
 const absolute = (path: string) => new URL(href(path), Astro.site).href;
 const calendar = await getClassCalendar(absolute('/'));
@@ -58,161 +79,175 @@ const course = courseSchema({
 
 <BaseLayout schema={[course]}>
   <header class="page-width hero">
-    <p class="data">
-      {site.courseCode} · {site.title}
+    <h1 class="title hero-title settle">
+      {lead}
+      {promise && <em>{promise}</em>}
+    </h1>
+    <p class="lede settle" style="--i: 1">
+      {overview.blurb}
     </p>
-    <h1 class="hero-title">{overview.headline}</h1>
-    <div class="hero-row">
-      <p class="hero-blurb">{overview.blurb}</p>
-      <p class="data hero-facts">
-        <a href={scheduleUrl(term.id, site.courseCode)}>{term.label}</a>
-        {term.meetings.map((meeting, index) => {
-          const map = mapUrl(meeting.location, site.buildings);
-          const series = calendar.series[index];
-          return (
-            <>
-              {series ? (
-                <a
-                  href={googleCalendarUrl(calendar.text, series)}
-                  data-tip="Add the class to Google Calendar"
-                >
-                  {formatTimes(meeting)}
-                </a>
-              ) : (
-                <span>{formatTimes(meeting)}</span>
-              )}
-              {map ? (
-                <a href={map}>{meeting.location}</a>
-              ) : (
-                <span>{meeting.location}</span>
-              )}
-            </>
-          );
-        })}
-      </p>
-    </div>
-    <div class="hero-semester">
-      <SemesterLine last={last} lanes={lanes} />
-      <p class="links">
-        <a class="arrow-link" href={href('/course/')}>
-          The course week by week
-          <Arrow />
-        </a>
-        <a class="arrow-link" href={href('/projects/')}>
-          What past teams shipped
-          <Arrow />
-        </a>
-      </p>
-    </div>
+    <p class="facts settle" style="--i: 2">
+      <a class="fact strong" href={scheduleUrl(term.id, site.courseCode)}>
+        {term.label}
+      </a>
+      {term.meetings.map((meeting, index) => {
+        const map = mapUrl(meeting.location, site.buildings);
+        const series = calendar.series[index];
+        return (
+          <>
+            {series ? (
+              <a
+                class="fact"
+                href={googleCalendarUrl(calendar.text, series)}
+                data-tip="Add the class to Google Calendar"
+              >
+                {formatTimes(meeting)}
+              </a>
+            ) : (
+              <span class="fact">{formatTimes(meeting)}</span>
+            )}
+            {map ? (
+              <a class="fact" href={map}>
+                {meeting.location}
+              </a>
+            ) : (
+              <span class="fact">{meeting.location}</span>
+            )}
+          </>
+        );
+      })}
+      {site.facts.map((fact) => (
+        <span class="fact">{fact}</span>
+      ))}
+    </p>
   </header>
 
-  <div class="sections">
-    <Section id="team" label={`Taught in ${term.label} by`}>
-      <ul class="plain-list team-grid">
-        {staff.map(({ person, role }) => (
+  <Section id="semester" label="The semester">
+    <a slot="aside" class="go" href={href('/course/')}>
+      Course <Arrow />
+    </a>
+    <SemesterLine parts={parts} milestones={overview.milestones} key />
+    <ol class="plain-list">
+      {overview.milestones.map(({ week, title, note }) => (
+        <li class="row" data-a={week} data-b={week}>
+          <span class="data">Week {pad(week)}</span>
+          <b>{title}</b>
+          <p>{note}</p>
+        </li>
+      ))}
+    </ol>
+  </Section>
+
+  {curriculum && (
+    <Section id="learn" label="What you learn">
+      <a slot="aside" class="go" href={href('/course/#curriculum')}>
+        Week by week <Arrow />
+      </a>
+      <p class="intro">{curriculum.summary}</p>
+      <ol class="plain-list">
+        {modules.map(({ title, weeks }, index) => {
+          const span = spans[index]!;
+          return (
+            <li class="row" data-a={span.from} data-b={span.to}>
+              <span class="data">{weeksLabel(span)}</span>
+              <b>{title}</b>
+              <p>{weeks.map((week) => week.title).join(' · ')}</p>
+            </li>
+          );
+        })}
+      </ol>
+    </Section>
+  )}
+
+  {recent.length > 0 && (
+    <Section id="ship" label="What students ship">
+      <a slot="aside" class="go" href={href('/projects/')}>
+        All projects <Arrow />
+      </a>
+      <p class="intro">
+        Every team ships a working product with at least one frontier-model
+        feature. {products.length} since {firstYear}.
+      </p>
+      <ul class="plain-list">
+        {recent.map(({ id, data, term: label }) => (
           <li>
-            <PersonRow person={person} caption={ROLE_NAMES[role]} />
+            <a class="row" href={href(`/projects/${id}/`)}>
+              <span class="data">{label}</span>
+              <b>{data.title.split(':')[0]}</b>
+              <p>{data.summary}</p>
+            </a>
           </li>
         ))}
       </ul>
-      <p class="links">
-        <a class="arrow-link" href={href('/team/')}>
-          Office hours and past staff
-          <Arrow />
-        </a>
-      </p>
     </Section>
-  </div>
+  )}
+
+  <Section id="team" label="Taught by">
+    <a slot="aside" class="go" href={href('/team/')}>
+      Team <Arrow />
+    </a>
+    <ul class="plain-list">
+      {staff.map(({ person, role }) => (
+        <li>
+          <PersonRow person={person} role={ROLE_NAMES[role]} />
+        </li>
+      ))}
+    </ul>
+  </Section>
 </BaseLayout>
 
 <style>
   .hero {
-    display: grid;
-    gap: var(--space-8);
-    padding-top: var(--space-16);
+    padding-top: clamp(5.5rem, 15vh, 9rem);
   }
 
-  /* Parts rise in one after another; reduced motion makes this instant. */
-  .hero > * {
-    animation: rise var(--duration-slow) var(--ease-out) both;
-  }
-
-  .hero > :nth-child(2) {
-    animation-delay: 60ms;
-  }
-
-  .hero > :nth-child(3) {
-    animation-delay: 120ms;
-  }
-
-  .hero > :nth-child(4) {
-    animation-delay: 180ms;
-  }
-
-  /* Wide enough that the headline sets in three balanced lines. */
   .hero-title {
-    max-width: 14ch;
+    max-width: 11.5em;
     font-size: var(--text-display);
-    line-height: 1;
-    letter-spacing: var(--tracking-display);
     text-wrap: balance;
   }
 
-  .hero-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--space-4) var(--space-8);
-    align-items: end;
-  }
-
-  .hero-blurb {
-    max-width: var(--prose-max);
-    color: var(--color-text-muted);
-    font-size: var(--text-lg);
-    line-height: 1.5;
-    text-wrap: pretty;
-  }
-
-  .hero-facts {
+  .facts {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
+    gap: var(--space-1) 0;
+    margin-top: 1.75rem;
+    color: var(--color-text-subtle);
+    font-size: 0.84375rem;
   }
 
-  .hero-semester {
-    margin-top: var(--space-8);
+  .fact + .fact::before {
+    content: '·';
+    margin-inline: var(--space-3);
+    color: var(--color-rule);
   }
 
-  .sections {
-    display: grid;
-    gap: var(--space-section);
-    margin-block: var(--space-section);
+  a.fact {
+    transition: color var(--duration-fast) var(--ease);
   }
 
-  .links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3) var(--space-8);
-    margin-top: var(--space-8);
+  a.fact:is(:hover, :focus-visible),
+  .strong {
+    color: var(--color-text);
   }
 
-  .team-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
-    gap: 0 var(--space-8);
-  }
-
-  @media (width < 48rem) {
+  /* Phones keep each section to its names; the next page has the notes. */
+  @media (width < 45rem) {
     .hero {
-      padding-top: var(--space-12);
+      padding-top: var(--space-16);
     }
 
-    .hero-row {
-      grid-template-columns: minmax(0, 1fr);
+    .facts {
+      flex-direction: column;
     }
 
-    .hero-blurb {
-      font-size: var(--text-base);
+    .fact + .fact::before {
+      display: none;
+    }
+
+    .hero ~ :global(.section .row p),
+    .hero ~ :global(.section .intro) {
+      display: none;
     }
   }
 </style>

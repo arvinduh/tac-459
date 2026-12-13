@@ -1,337 +1,386 @@
 ---
 /**
- * The semester line: a column per week, a lane per part of the course, and
- * a bar for every module and step.
+ * The semester line: sixteen weeks, a thin lane per part of the course and
+ * a dot per milestone. It is the site's one picture, and it is real course
+ * information.
  *
- * It is the site's one recurring graphic. The line reads at a glance (when
- * each part runs and how they overlap) and every piece opens its detail in
- * place: a hover card with a mouse, a sheet on touch. Each piece is also a
- * link to its part's section, so without script it still goes somewhere.
- * It is a table, as the staff timeline is: weeks are columns and colspan
- * carries each bar's length, so it fits any screen with no positional
- * styles. Card contents are templates rendered here at build time.
+ * It draws itself once, on one shared playhead, when it scrolls into view.
+ * Anything on the page that carries `data-a` and `data-b` (its first and
+ * last week) lights those weeks on the line while pointed at; anything that
+ * carries only `data-k` (a part's id) isolates that part's lane. A page can
+ * set what the line shows at rest through the figure's `data-rest-a`,
+ * `data-rest-b` and `data-rest-k`, then dispatch `semester:rest` on it.
  */
-import { formatWeeks, type Segment } from '@tac/content';
-import Arrow from './Arrow.astro';
-
-interface Part {
-  id: string;
-  title: string;
-  weeks: { from: number; to: number };
-  summary: string;
-}
-
 interface Props {
-  last: number;
-  lanes: Array<{ part: Part; segments: Segment[] }>;
+  parts: Array<{
+    id: string;
+    title: string;
+    weeks: { from: number; to: number };
+  }>;
+  milestones: Array<{ week: number; title: string }>;
+  /** Shows the lanes' names under the line; leave off when the page names them. */
+  key?: boolean;
 }
 
-/** One piece of a lane that opens a card. */
-interface Piece {
-  card: string;
-  /** Short label inside the bar, when it has room: a module's name. */
-  label?: string;
-  /** What screen readers hear for the piece. */
-  name: string;
-  meta: string;
-  title: string;
-  text?: string;
-  topics?: Array<{ week: number; title: string }>;
-}
-
-const { last, lanes } = Astro.props;
+const { parts, milestones, key = false } = Astro.props;
+const last = Math.max(...parts.map(({ weeks }) => weeks.to));
 const weeks = Array.from({ length: last }, (_, index) => index + 1);
 
-/** Every cell of a lane: its width in weeks and the pieces it holds. */
-function cells(
-  part: Part,
-  segments: Segment[],
-): Array<{ span: number; pieces: Piece[] }> {
-  let week = 1;
-  return segments.map((segment) => {
-    const from = week;
-    week += segment.span;
-    const span = formatWeeks({ from, to: week - 1 });
-    switch (segment.kind) {
-      case 'gap':
-        return { span: segment.span, pieces: [] };
-      case 'module':
-        return {
-          span: segment.span,
-          pieces: [
-            {
-              card: `module-${segment.number}`,
-              label: segment.title,
-              name: `Module ${segment.number}: ${segment.title}`,
-              meta: `Module ${segment.number} · ${span}`,
-              title: segment.title,
-              topics: segment.weeks,
-            },
-          ],
-        };
-      case 'step':
-        return {
-          span: 1,
-          pieces: [
-            {
-              card: `${part.id}-step-${segment.number}`,
-              name: `Week ${segment.week}: ${segment.step.title}`,
-              meta: `Week ${segment.week} · ${part.title}`,
-              title: segment.step.title,
-              text: segment.step.text,
-            },
-          ],
-        };
-      default:
-        return {
-          span: segment.span,
-          pieces: segment.steps.map(({ title, text }, index) => ({
-            card: `${part.id}-step-${index + 1}`,
-            name: `Step ${index + 1}: ${title}`,
-            meta: `Step ${index + 1} · ${span}`,
-            title,
-            text,
-          })),
-        };
-    }
-  });
-}
-
-const rows = lanes.map(({ part, segments }) => ({
-  part,
-  cells: cells(part, segments),
-}));
-const pieces = rows.flatMap(({ cells: row }) =>
-  row.flatMap(({ pieces: held }) => held),
-);
+/** Left edge of a week, as a percentage of the line. */
+const left = (week: number) => `${(((week - 1) / last) * 100).toFixed(3)}%`;
+/** Middle of a week, as a percentage of the line. */
+const middle = (week: number) => `${(((week - 0.5) / last) * 100).toFixed(3)}%`;
+/**
+ * Share of the clock at which an ease-out-cubic playhead reaches the start
+ * of `week`, so lanes and dots arrive exactly as the playhead passes.
+ */
+const at = (week: number) =>
+  (1 - (1 - Math.min(1, (week - 1) / last)) ** (1 / 3)).toFixed(3);
+const latest = milestones.at(-1)?.week;
 ---
 
-<table class="semester">
-  <caption class="visually-hidden">The semester week by week</caption>
-  <colgroup>
-    <col span={last} />
-  </colgroup>
-  <thead>
-    <tr>
-      {weeks.map((week) => (
-        <th scope="col" class="week">
-          <span class="visually-hidden">Week</span>
-          {week}
-        </th>
-      ))}
-    </tr>
-  </thead>
-  {rows.map(({ part, cells: row }) => (
-    <tbody class={`lane lane-${part.id}`}>
-      <tr>
-        {part.weeks.from > 1 && <td colspan={part.weeks.from - 1} />}
-        <th
-          scope="rowgroup"
-          colspan={last - part.weeks.from + 1}
-          class="lane-label"
-        >
-          <a href={`#${part.id}`} data-card={part.id}>
-            {part.title}
-          </a>
-          <span class="data">{formatWeeks(part.weeks)}</span>
-        </th>
-      </tr>
-      <tr>
-        {row.map(({ span, pieces: held }) => (
-          <td colspan={span > 1 ? span : undefined}>
-            {held.length > 0 && (
-              <span class="pieces">
-                {held.map(({ card, label, name }) => (
-                  <a class="piece" href={`#${part.id}`} data-card={card}>
-                    <span class="bar" />
-                    {label && <span class="piece-label">{label}</span>}
-                    <span class="visually-hidden">{name}</span>
-                  </a>
-                ))}
-              </span>
-            )}
-          </td>
-        ))}
-      </tr>
-    </tbody>
-  ))}
-</table>
+<figure class="semester" data-semester>
+  <div class="sweep" aria-hidden="true"></div>
+  <span
+    class="band"
+    style={`width: ${(100 / last).toFixed(3)}%`}
+    aria-hidden="true"
+  ></span>
+  <div class="rail" aria-hidden="true">
+    {milestones.map(({ week }) => (
+      <i
+        class:list={{ end: week === latest }}
+        data-w={week}
+        style={`left: ${middle(week)}; --d: ${at(week + 0.5)}`}
+      />
+    ))}
+  </div>
+  <div class="lanes" aria-hidden="true">
+    {parts.map(({ id, weeks: span }, index) => (
+      <span
+        class={`lane lane-${id}`}
+        data-k={id}
+        data-a={span.from}
+        data-b={span.to}
+        style={`left: ${left(span.from)}; width: ${(((span.to - span.from + 1) / last) * 100).toFixed(3)}%; top: ${index * 12}px; --d: ${at(span.from)}; --dur: ${(Number(at(span.to + 1)) - Number(at(span.from))).toFixed(3)}`}
+      />
+    ))}
+  </div>
+  <ol class="plain-list nums" aria-hidden="true">
+    {weeks.map((week) => (
+      <li style={`left: ${middle(week)}`}>{week}</li>
+    ))}
+  </ol>
+  <figcaption class="visually-hidden">
+    The semester's {last} weeks:{' '}
+    {parts
+      .map(
+        ({ title, weeks: span }) =>
+          `${title}, weeks ${span.from} to ${span.to}`,
+      )
+      .join('; ')}
+    . Milestones:{' '}
+    {milestones.map(({ week, title }) => `week ${week}, ${title}`).join('; ')}.
+  </figcaption>
+</figure>
+{key && (
+  <ul class="plain-list key">
+    {parts.map(({ id, title }) => (
+      <li class={`lane-${id}`} data-k={id}>
+        {title}
+      </li>
+    ))}
+  </ul>
+)}
 
-{rows.map(({ part }) => (
-  <template id={`card-${part.id}`}>
-    <p class="card-meta">{formatWeeks(part.weeks)}</p>
-    <p class="card-title">{part.title}</p>
-    <p class="card-text">{part.summary}</p>
-    <a class="arrow-link card-link" href={`#${part.id}`}>
-      Read about it
-      <Arrow />
-    </a>
-  </template>
-))}
-{pieces.map(({ card, meta, title, text, topics }) => (
-  <template id={`card-${card}`}>
-    <p class="card-meta">{meta}</p>
-    <p class="card-title">{title}</p>
-    {text && <p class="card-text">{text}</p>}
-    {topics && (
-      <ol class="plain-list card-list">
-        {topics.map(({ week, title: topic }) => (
-          <li>
-            <span class="data">Week {week}</span>
-            {topic}
-          </li>
-        ))}
-      </ol>
-    )}
-  </template>
-))}
+<script>
+  /** Lights a span of weeks, or isolates one lane, on the page's line. */
+  function start(figure: HTMLElement): void {
+    const band = figure.querySelector<HTMLElement>('.band')!;
+    const lanes = [...figure.querySelectorAll<HTMLElement>('.lane')];
+    const dots = [...figure.querySelectorAll<HTMLElement>('.rail i')];
+    const nums = [...figure.querySelectorAll<HTMLElement>('.nums li')];
+
+    const show = (a?: number, b?: number, k?: string) => {
+      const span = a !== undefined && b !== undefined;
+      figure.classList.toggle('lit', span || k !== undefined);
+      figure.classList.toggle('banded', span);
+      if (span) {
+        band.style.setProperty('--a', String(a));
+        band.style.setProperty('--n', String(b - a + 1));
+      }
+      for (const lane of lanes) {
+        const outside = span
+          ? Number(lane.dataset.b) < a || Number(lane.dataset.a) > b
+          : lane.dataset.k !== k;
+        lane.classList.toggle('off', outside);
+      }
+      for (const dot of dots) {
+        const week = Number(dot.dataset.w);
+        const inside = span ? week >= a && week <= b : true;
+        dot.classList.toggle('off', !inside);
+        dot.classList.toggle('hot', span && inside);
+      }
+      nums.forEach((num, index) =>
+        num.classList.toggle('in', span && index + 1 >= a && index + 1 <= b),
+      );
+    };
+
+    const rest = () => {
+      const { restA, restB, restK } = figure.dataset;
+      if (restA && restB) show(Number(restA), Number(restB), restK);
+      else if (restK) show(undefined, undefined, restK);
+      else show();
+    };
+
+    figure.addEventListener('semester:rest', rest);
+    rest();
+
+    for (const item of document.querySelectorAll<HTMLElement>(
+      '[data-a][data-b]:not(.lane), [data-k]:not(.lane):not([data-a])',
+    )) {
+      if (item.closest('[data-semester]')) continue;
+      item.addEventListener('pointerenter', () => {
+        const { a, b, k } = item.dataset;
+        if (a && b) show(Number(a), Number(b));
+        else show(undefined, undefined, k);
+      });
+      item.addEventListener('pointerleave', rest);
+    }
+
+    // Draw once, the first time most of the line is on screen.
+    new IntersectionObserver(
+      (entries, observer) => {
+        if (!entries.some(({ isIntersecting }) => isIntersecting)) return;
+        figure.classList.add('play');
+        observer.disconnect();
+      },
+      { threshold: 0.6 },
+    ).observe(figure);
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    for (const figure of document.querySelectorAll<HTMLElement>(
+      '[data-semester]',
+    )) {
+      start(figure);
+    }
+  });
+</script>
 
 <style>
   .semester {
-    width: 100%;
-    border-collapse: separate;
-    border-spacing: 4px 0;
-    table-layout: fixed;
+    position: relative;
+    margin: var(--space-10) 0 var(--space-3);
+    /* The sweep ends past the right edge; clip it, not the dots above. */
+    overflow-x: clip;
   }
 
-  .semester th,
-  .semester td {
-    padding: 0;
-    font-weight: var(--weight-regular);
-    text-align: left;
-    vertical-align: top;
+  .rail {
+    position: relative;
+    height: 11px;
+    margin-bottom: var(--space-3);
+    border-bottom: 1px solid var(--color-rule);
   }
 
-  /* Each part's color: ink for the curriculum, a lighter ink for the
-     company overview, Gold for the capstone. Cardinal means "you are on it". */
+  /* Dots pop in as the playhead passes their week. */
+  .rail i {
+    position: absolute;
+    bottom: -6px;
+    width: 11px;
+    height: 11px;
+    margin-left: -5.5px;
+    border: 1.5px solid var(--color-text);
+    border-radius: 50%;
+    background: var(--color-bg);
+    transform: scale(0);
+    transition:
+      transform 380ms var(--ease) calc(var(--d) * var(--clock)),
+      background-color var(--duration-fast) var(--ease),
+      opacity var(--duration-base) var(--ease);
+  }
+
+  .play .rail i {
+    transform: scale(1);
+  }
+
+  .rail i.end {
+    border-color: var(--color-brand);
+    background: var(--color-brand);
+  }
+
+  .lit .rail i.off {
+    opacity: 0.25;
+  }
+
+  .lit .rail i.hot {
+    background: var(--color-text);
+  }
+
+  .lit .rail i.end.hot {
+    background: var(--color-brand);
+  }
+
+  .lanes {
+    position: relative;
+    height: 36px;
+  }
+
+  /* Each lane grows on the shared clock, linearly inside its own slice. */
   .lane {
-    --bar: var(--color-text);
+    position: absolute;
+    height: 2.5px;
+    border-radius: 1px;
+    background: var(--lane-curriculum);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    transition:
+      transform calc(var(--dur) * var(--clock)) linear
+        calc(var(--d) * var(--clock)),
+      opacity var(--duration-base) var(--ease);
   }
 
   .lane-company-overview {
-    --bar: var(--color-text-subtle);
+    --lane: var(--lane-company-overview);
   }
 
   .lane-capstone {
-    --bar: var(--color-accent);
+    --lane: var(--lane-capstone);
   }
 
-  .week {
-    padding-bottom: var(--space-2);
-    border-bottom: 1px solid var(--color-rule);
-    color: var(--color-text-subtle);
-    font: var(--weight-medium) var(--text-xs) / 1.6 var(--font-mono);
-    font-variant-numeric: tabular-nums;
+  .lane.lane-company-overview {
+    background: var(--lane-company-overview);
   }
 
-  .lane-label {
-    padding: var(--space-8) 0 var(--space-2);
-    font-size: var(--text-sm);
-    white-space: nowrap;
+  .lane.lane-capstone {
+    background: var(--lane-capstone);
   }
 
-  .lane-label a {
-    color: var(--color-text);
-    font-weight: var(--weight-medium);
-    text-decoration: none;
+  .play .lane {
+    transform: scaleX(1);
   }
 
-  .lane-label a:is(:hover, :focus-visible) {
-    color: var(--color-brand);
+  .lit .lane.off {
+    opacity: 0.14;
   }
 
-  .lane-label .data {
-    margin-left: var(--space-2);
+  /* The playhead: one hairline crossing the weeks on the clock's curve. */
+  .sweep {
+    position: absolute;
+    inset: -8px 0 20px;
+    opacity: 0;
+    pointer-events: none;
   }
 
-  .pieces {
-    display: flex;
-    gap: 4px;
+  .sweep::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 1px;
+    background: var(--color-text);
   }
 
-  /* A piece's hit area is taller than its bar, so touch can find it. */
-  .piece {
-    display: grid;
-    flex: 1;
-    align-content: start;
-    gap: var(--space-2);
-    min-width: 0;
-    padding-block: var(--space-2);
-    color: var(--color-text-muted);
-    text-decoration: none;
+  .play .sweep {
+    animation: sweep var(--clock) cubic-bezier(0.33, 1, 0.68, 1) forwards;
   }
 
-  .bar {
-    display: block;
-    height: 6px;
-    border-radius: 999px;
-    background: var(--bar);
+  @keyframes sweep {
+    0% {
+      opacity: 0.3;
+      transform: translateX(0);
+    }
+
+    85% {
+      opacity: 0.3;
+    }
+
+    100% {
+      opacity: 0;
+      transform: translateX(100%);
+    }
+  }
+
+  /* The lit weeks: a wash one week wide, moved and stretched on the compositor. */
+  .band {
+    position: absolute;
+    top: -6px;
+    left: 0;
+    height: 66px;
+    border-inline: 1px solid var(--color-rule);
+    background: var(--color-wash);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(calc((var(--a, 1) - 1) * 100%)) scaleX(var(--n, 1));
+    transform-origin: 0 0;
     transition:
-      background-color var(--duration-fast) var(--ease-out),
-      transform var(--duration-enter) var(--ease-spring);
-    transform-origin: center;
+      transform var(--duration-base) var(--ease),
+      opacity var(--duration-base) var(--ease);
   }
 
-  .piece:is(:hover, :focus-visible) .bar,
-  .piece[aria-describedby] .bar {
-    background: var(--color-brand);
-    transform: scaleY(1.6);
+  .banded .band {
+    opacity: 1;
   }
 
-  .piece:active .bar {
-    transform: scaleY(1.2);
+  .nums {
+    position: relative;
+    height: 14px;
+    color: var(--color-text-subtle);
+    font: 0.65625rem / 1 var(--font-mono);
   }
 
-  .piece-label {
-    overflow: hidden;
-    font-size: var(--text-xs);
-    line-height: 1.35;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    transition: color var(--duration-fast) var(--ease-out);
+  .nums li {
+    position: absolute;
+    transform: translateX(-50%);
+    transition: color var(--duration-fast) var(--ease);
   }
 
-  .piece:is(:hover, :focus-visible) .piece-label {
+  .nums li.in {
     color: var(--color-text);
   }
 
-  .piece:focus-visible {
-    outline-offset: 2px;
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    margin-bottom: var(--space-6);
+    color: var(--color-text-subtle);
+    font-size: 0.78125rem;
   }
 
-  /* Phones: the whole semester still fits; bars drop their names. */
-  @media (width < 48rem) {
-    .semester {
-      border-spacing: 2px 0;
+  .key li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    cursor: default;
+    transition: color var(--duration-fast) var(--ease);
+  }
+
+  .key li:hover {
+    color: var(--color-text);
+  }
+
+  .key li::before {
+    content: '';
+    width: 16px;
+    height: 2.5px;
+    background: var(--lane, var(--lane-curriculum));
+  }
+
+  @media (width < 45rem) {
+    .nums li:nth-child(even) {
+      visibility: hidden;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rail i,
+    .lane {
+      transform: none;
     }
 
-    .week {
-      font-size: 0.625rem;
-    }
-
-    .lane-label {
-      padding-top: var(--space-6);
-    }
-
-    /* A late lane is narrow, so its weeks take their own line. */
-    .lane-label .data {
-      display: block;
-      margin-left: 0;
-    }
-
-    .pieces {
-      gap: 2px;
-    }
-
-    .piece {
-      padding-block: var(--space-3);
-    }
-
-    .bar {
-      height: 8px;
-    }
-
-    .piece-label {
+    .sweep {
       display: none;
     }
   }

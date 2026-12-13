@@ -1,10 +1,9 @@
 ---
 /**
- * A titled band of a page: a hairline, the section's heading, then its
- * content, all starting on the page's one left edge.
+ * A titled band of a page: its head (a name and, on the right, an onward
+ * link or a data label) over one hairline, then its content.
  *
- * Headings sit above their content rather than in a side column, so a
- * heading and what it introduces always line up.
+ * Put the right-hand part in the `aside` slot.
  */
 interface Props {
   /** Anchor for in-page links; also derives the heading's id. */
@@ -16,29 +15,10 @@ const { id, label } = Astro.props;
 const headingId = `${id}-heading`;
 ---
 
-<section class="page-width" id={id} aria-labelledby={headingId}>
-  <div class="section-rule">
-    <h2 class="section-label" id={headingId}>
-      {label}
-    </h2>
-    <div>
-      <slot />
-    </div>
+<section class="page-width section" id={id} aria-labelledby={headingId}>
+  <div class="head">
+    <h2 id={headingId}>{label}</h2>
+    <slot name="aside" />
   </div>
+  <slot />
 </section>
-
-<style>
-  .section-rule {
-    display: grid;
-    /* minmax(0) lets wide content, such as a timeline, scroll in its box. */
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-8);
-    padding-top: var(--space-8);
-    border-top: 1px solid var(--color-rule);
-  }
-
-  .section-label {
-    max-width: var(--prose-max);
-    font-size: var(--text-xl);
-  }
-</style>

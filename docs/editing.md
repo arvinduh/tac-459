@@ -105,11 +105,15 @@ into the term's folder (`src/content/terms/fall-2026/`).
 
 ### Change the course description or curriculum
 
-| What                                                   | File                     |
-| ------------------------------------------------------ | ------------------------ |
-| Course title, home tab title and search description    | `site.json`              |
-| Home headline and blurb; each part's promise and weeks | `course/overview.json`   |
-| Modules, weekly topics, deeper topics                  | `course/curriculum.json` |
+| What                                                                                                   | File                     |
+| ------------------------------------------------------------------------------------------------------ | ------------------------ |
+| Course title, home tab title, search description, home facts (units, prerequisite)                     | `site.json`              |
+| Home headline and blurb; each part's promise, summary, weeks and steps; step tags; semester milestones | `course/overview.json`   |
+| Modules, weekly topics, deeper topics, exam tags                                                       | `course/curriculum.json` |
+
+In the headline, wrap the closing words in `*asterisks*` to set them in italic.
+A milestone's `week` places its dot on the semester line. A step's `weeks` say
+when it runs; leave them out when the part has one step per week.
 
 ## Which format, and why
 

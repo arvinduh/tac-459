@@ -1,9 +1,9 @@
 # TAC 459 course site
 
-The website for TAC 459, Generative AI and Natural Language Processing, the
-capstone of the USC AI Minor. Built with [Astro](https://astro.build) as a
-static site. Content rules live in the `@tac/content` workspace package
-(`packages/content`).
+The website for TAC 459, Applied Natural Language Processing and Generative AI,
+the final course of USC's AI Applications minor. Built with
+[Astro](https://astro.build) as a static site. Content rules live in the
+`@tac/content` workspace package (`packages/content`).
 
 **Updating the course?** Read [docs/editing.md](docs/editing.md). Every update
 is a content file under `src/content/`; no code changes needed.

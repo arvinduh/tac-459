@@ -1,9 +1,10 @@
 {
   "courseCode": "TAC 459",
-  "title": "Generative AI and Natural Language Processing",
-  "homeTitle": "USC TAC 459: Generative AI, NLP & AI Products | AI Minor Capstone",
-  "description": "USC's AI Minor capstone. Explore generative AI, frontier models and NLP, and build a complete AI product.",
+  "title": "Applied Natural Language Processing and Generative AI",
+  "homeTitle": "USC TAC 459: Applied NLP and Generative AI | Build an AI product",
+  "description": "The final course of USC's AI Applications minor: learn how frontier models work, study AI companies and ship an AI product of your own.",
   "currentTerm": "fall-2026",
+  "facts": ["4 units", "Prerequisite: ITP 359 or TAC 359"],
   "buildings": {
     "KAP": "Kaprielian Hall"
   },

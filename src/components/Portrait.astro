@@ -3,8 +3,9 @@
  * A person's round portrait, or their initials when no photo has arrived.
  *
  * In lists, photos show in grayscale so pictures from different sources read
- * as one set; a person's own page shows them in color. Both forms share a transition name, so the portrait carries over
- * between the team list and the person's page.
+ * as one set, warming to color when their row is pointed at; a person's own
+ * page shows them in color. Both forms share a transition name, so the
+ * portrait carries over between a list and the person's page.
  */
 import { Image } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
@@ -64,7 +65,7 @@ const transition = `photo-${person.id}`;
     box-shadow: 0 0 0 1px var(--color-rule);
     object-fit: cover;
     filter: grayscale(1) contrast(1.05);
-    transition: filter var(--duration-base) var(--ease-in-out);
+    transition: filter var(--duration-slow) var(--ease);
   }
 
   .color {
@@ -73,7 +74,7 @@ const transition = `photo-${person.id}`;
 
   /* An SVG, so the letters scale with the circle at any size. */
   .initials {
-    background: var(--color-surface);
+    background: var(--color-wash);
   }
 
   .initials text {

@@ -1,13 +1,13 @@
 ---
 /**
- * What past teams built in the capstone: an index of every product, newest
- * term first.
+ * What past teams shipped in the capstone: one line per product, newest
+ * term first, with tabs that narrow the list to one term.
  *
- * Names lead, set large, so the whole archive reads at a glance and every
- * product is a plain text link for search engines. On wide screens a frame
- * beside the list shows the cover of whichever product the pointer or
- * keyboard is on; on phones each row carries its own small cover. Each
- * term's class photo opens in place from a link by its heading.
+ * Every row is a plain link to the product's own page, so the archive
+ * works and indexes without script. With script, a row opens the product
+ * in a side sheet (a bottom sheet on phones): its words first, then small
+ * thumbnails from the demo day deck that enlarge when tapped. Each term's
+ * class photo is linked at the foot of the page.
  */
 import { getImage, Image } from 'astro:assets';
 import Arrow from '../../components/Arrow.astro';
@@ -16,19 +16,31 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getPart, getProjectTerms, getSite } from '../../lib/course';
 import { href } from '../../lib/paths';
 
-const site = await getSite();
-const terms = await Promise.all(
-  (await getProjectTerms()).map(async (term) => ({
-    ...term,
-    photo:
-      term.classPhoto &&
-      (await getImage({ src: term.classPhoto, format: 'webp' })),
+const [site, projectTerms, capstone] = await Promise.all([
+  getSite(),
+  getProjectTerms(),
+  getPart('capstone'),
+]);
+const terms = projectTerms.filter(({ projects }) => projects.length > 0);
+const products = terms.flatMap(({ id: term, label, projects }) =>
+  projects.map((project) => ({
+    ...project,
+    term,
+    label,
+    slug: project.id.replace('/', '-'),
   })),
 );
-const products = terms.flatMap(({ projects }) => projects);
-const { weeks } = await getPart('capstone');
-const capstoneWeeks = weeks.to - weeks.from + 1;
-const [first] = products;
+const photos = await Promise.all(
+  projectTerms
+    .filter(({ classPhoto }) => classPhoto)
+    .map(async ({ id, label, classPhoto }) => ({
+      id,
+      label,
+      src: (await getImage({ src: classPhoto!, format: 'webp' })).src,
+    })),
+);
+const capstoneWeeks = capstone.weeks.to - capstone.weeks.from + 1;
+const firstYear = terms.at(-1)?.id.split('-')[1];
 ---
 
 <BaseLayout
@@ -37,250 +49,448 @@ const [first] = products;
 >
   <PageHeader
     title="Projects"
-    lede={`Every term, teams take a product from idea to a working application built on frontier models in ${capstoneWeeks} weeks. These are the ${products.length} they shipped.`}
+    lede={`Every team ships a working product with at least one frontier-model feature, then pitches it like a startup. ${products.length} since ${firstYear}.`}
   />
-  <div class="page-width archive">
-    <div class="index">
-      {terms.map(({ id, label, classPhoto, photo, projects }) => (
-        <section class="term" id={id} aria-labelledby={`${id}-title`}>
-          <header class="term-head">
-            <h2 class="term-title" id={`${id}-title`}>
-              {label}
-            </h2>
-            <span class="data">
-              {projects.length > 0
-                ? `${projects.length} products`
-                : 'Products to come'}
-            </span>
-            {classPhoto && photo && (
-              <a class="term-photo" href={photo.src} data-card={`class-${id}`}>
-                Class photo
-              </a>
-            )}
-          </header>
-          <ul class="plain-list rows">
-            {projects.map(({ id: product, data }) => (
-              <li>
-                <a
-                  class="row"
-                  href={href(`/projects/${product}/`)}
-                  data-cover={product}
-                >
-                  <span class="row-text">
-                    <span class="row-title">{data.title}</span>
-                    <span class="row-summary">{data.summary}</span>
-                  </span>
-                  <Image
-                    class="row-thumb"
-                    src={data.images[0]}
-                    alt=""
-                    widths={[96, 192]}
-                    sizes="96px"
-                  />
-                  <Arrow />
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
+
+  <div class="page-width">
+    <div class="tabs settle" style="--i: 2" role="toolbar" aria-label="Term">
+      <button type="button" aria-pressed="true" data-term="">
+        All
+      </button>
+      {terms.map(({ id, label }) => (
+        <button type="button" aria-pressed="false" data-term={id}>
+          {label}
+        </button>
       ))}
+      <span class="ink" aria-hidden="true"></span>
     </div>
 
-    <div class="preview" aria-hidden="true">
-      <div class="frame">
-        {products.map(({ id: product, data }) => (
-          <Image
-            class:list={['cover', { 'is-shown': product === first?.id }]}
-            data-for={product}
-            src={data.images[0]}
-            alt=""
-            widths={[560, 1120]}
-            sizes="35rem"
-          />
+    <ul class="plain-list list">
+      {products.map(({ id, term, label, slug, data }) => (
+        <li data-term={term}>
+          <a class="product" href={href(`/projects/${id}/`)} data-sheet={slug}>
+            <span class="data">{label}</span>
+            <b>{data.title.split(':')[0]}</b>
+            <p>{data.summary}</p>
+            <Arrow />
+          </a>
+        </li>
+      ))}
+    </ul>
+
+    {photos.length > 0 && (
+      <p class="photos">
+        <span class="data">Class photos</span>
+        {photos.map(({ label, src }) => (
+          <a class="link" href={src}>
+            {label}
+          </a>
         ))}
-      </div>
-    </div>
+      </p>
+    )}
   </div>
 
-  {terms.map(
-    ({ id, label, classPhoto }) =>
-      classPhoto && (
-        <template id={`card-class-${id}`}>
-          <Image
-            class="card-image"
-            src={classPhoto}
-            alt={`The ${label} ${site.courseCode} class`}
-            widths={[352, 704]}
-            sizes="22rem"
-          />
-          <p class="card-title">The {label} class</p>
-        </template>
-      ),
-  )}
+  {products.map(({ id, label, slug, data }) => (
+    <dialog
+      class="sheet"
+      id={`sheet-${slug}`}
+      aria-labelledby={`title-${slug}`}
+    >
+      <form method="dialog">
+        <button class="close">Close</button>
+      </form>
+      <span class="data">{label}</span>
+      <h2 class="sheet-title" id={`title-${slug}`}>
+        {data.title.split(':')[0]}
+      </h2>
+      <p class="sheet-text">{data.description}</p>
+      <dl>
+        <dt class="data">How it was built</dt>
+        <dd>{data.built}</dd>
+        <dt class="data">Team</dt>
+        <dd>{data.team.join(', ')}</dd>
+      </dl>
+      <a class="go" href={href(`/projects/${id}/`)}>
+        Project page <Arrow />
+      </a>
+      <div class="deck">
+        <span class="data">From the demo day deck</span>
+        <div class="thumbs">
+          {data.images.map((image, index) => (
+            <button
+              type="button"
+              class="thumb"
+              aria-label={`Enlarge slide ${index + 1}`}
+            >
+              <Image
+                src={image}
+                alt={`Slide ${index + 1} of ${data.title}`}
+                widths={[320, 960]}
+                sizes="(width < 45rem) 100vw, 30rem"
+              />
+            </button>
+          ))}
+        </div>
+      </div>
+    </dialog>
+  ))}
 </BaseLayout>
 
 <script>
-  // Shows the cover of the product under the pointer or keyboard focus.
-  function showCover(event: Event): void {
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-    const row = target.closest<HTMLElement>('[data-cover]');
-    if (!row) return;
-    for (const cover of document.querySelectorAll<HTMLElement>('.cover')) {
-      cover.classList.toggle(
-        'is-shown',
-        cover.dataset['for'] === row.dataset['cover'],
-      );
+  /** Wires the term tabs, the rows' sheets and the sheets' thumbnails. */
+  function start(): void {
+    const tabs = document.querySelector<HTMLElement>('.tabs');
+    const ink = tabs?.querySelector<HTMLElement>('.ink');
+    if (!tabs || !ink) return;
+    const buttons = [...tabs.querySelectorAll<HTMLButtonElement>('button')];
+    const rows = [...document.querySelectorAll<HTMLElement>('.list > li')];
+
+    const moveInk = (button: HTMLElement) => {
+      const inset = button === buttons[0] ? 0 : 14;
+      ink.style.transform = `translateX(${button.offsetLeft + inset}px) scaleX(${button.offsetWidth - inset - 14})`;
+    };
+
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        for (const other of buttons) {
+          other.setAttribute('aria-pressed', String(other === button));
+        }
+        moveInk(button);
+        const term = button.dataset.term;
+        const filter = () => {
+          for (const row of rows)
+            row.hidden = !!term && row.dataset.term !== term;
+        };
+        if (document.startViewTransition) document.startViewTransition(filter);
+        else filter();
+      });
+    }
+    moveInk(buttons[0]!);
+
+    // A plain click opens the sheet; modified clicks still follow the link.
+    for (const link of document.querySelectorAll<HTMLAnchorElement>(
+      '[data-sheet]',
+    )) {
+      link.addEventListener('click', (event) => {
+        if (
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.button !== 0
+        ) {
+          return;
+        }
+        const sheet = document.getElementById(`sheet-${link.dataset.sheet}`);
+        if (!(sheet instanceof HTMLDialogElement)) return;
+        event.preventDefault();
+        sheet.showModal();
+      });
+    }
+
+    for (const sheet of document.querySelectorAll<HTMLDialogElement>(
+      '.sheet',
+    )) {
+      // A click on the backdrop lands on the dialog itself.
+      sheet.addEventListener('click', (event) => {
+        if (event.target === sheet) sheet.close();
+      });
+      const thumbs = [...sheet.querySelectorAll<HTMLElement>('.thumb')];
+      for (const thumb of thumbs) {
+        thumb.addEventListener('click', () => {
+          const grow = !thumb.classList.contains('big');
+          for (const other of thumbs) other.classList.remove('big');
+          thumb.classList.toggle('big', grow);
+        });
+      }
     }
   }
 
-  document.addEventListener('pointerover', showCover);
-  document.addEventListener('focusin', showCover);
+  document.addEventListener('astro:page-load', start);
 </script>
 
 <style>
-  .archive {
+  .tabs {
+    position: relative;
+    display: flex;
+    gap: var(--space-1);
+    margin-top: 3rem;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--color-rule);
+    font-size: var(--text-xs);
+    scrollbar-width: none;
+  }
+
+  .tabs button {
+    padding: var(--space-2) 14px var(--space-3);
+    color: var(--color-text-subtle);
+    white-space: nowrap;
+    transition: color var(--duration-fast) var(--ease);
+  }
+
+  .tabs button:first-of-type {
+    padding-left: 0;
+  }
+
+  .tabs button:hover,
+  .tabs button[aria-pressed='true'] {
+    color: var(--color-text);
+  }
+
+  .ink {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    background: var(--color-text);
+    transform-origin: 0 0;
+    transition: transform var(--duration-base) var(--ease);
+  }
+
+  .list {
+    margin-top: var(--space-2);
+  }
+
+  .product {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
-    gap: var(--space-16);
-    align-items: start;
+    grid-template-columns: 7.5rem minmax(0, 1fr) minmax(0, 1.4fr) 1rem;
+    align-items: baseline;
+    gap: var(--space-6);
+    padding-block: var(--space-3);
+    transition: opacity var(--duration-base) var(--ease);
   }
 
-  .index {
-    display: grid;
-    gap: var(--space-16);
+  .product b {
+    font-size: 0.96875rem;
+    font-weight: var(--weight-medium);
   }
 
-  .term {
-    scroll-margin-top: calc(var(--header-height) + var(--space-6));
+  .product p {
+    overflow: hidden;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  .term-head {
+  .product :global(.arrow) {
+    color: var(--color-text-subtle);
+  }
+
+  @media (hover: hover) {
+    .list:has(.product:hover) .product:not(:hover) {
+      opacity: 0.4;
+    }
+  }
+
+  .photos {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: var(--space-2) var(--space-4);
-    padding-bottom: var(--space-3);
-    border-bottom: 1px solid var(--color-text);
+    gap: var(--space-2) var(--space-6);
+    margin-top: var(--space-16);
+    font-size: var(--text-xs);
   }
 
-  .term-title {
-    font-size: var(--text-base);
-  }
-
-  .term-photo {
-    margin-left: auto;
-    font-size: var(--text-sm);
-  }
-
-  .row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: var(--space-6);
-    padding-block: var(--space-4);
-    border-bottom: 1px solid var(--color-rule);
+  /* The sheet: a page-height panel from the right, its backdrop a frosted scrim. */
+  .sheet {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: min(35rem, 100%);
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 3.5rem var(--space-10);
+    overflow: auto;
+    border: 0;
+    border-left: 1px solid var(--color-rule);
+    background: var(--color-bg);
     color: var(--color-text);
-    text-decoration: none;
-  }
-
-  .row-text {
-    display: grid;
-    gap: var(--space-1);
-  }
-
-  .row-title {
-    font-size: var(--text-lg);
-    font-weight: var(--weight-medium);
-    letter-spacing: var(--tracking-heading);
-    line-height: 1.3;
-    transition: color var(--duration-fast) var(--ease-out);
-  }
-
-  .row-summary {
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-    line-height: 1.5;
-  }
-
-  .row:is(:hover, :focus-visible) .row-title {
-    color: var(--color-brand);
-  }
-
-  .row :global(.arrow) {
-    opacity: 0;
-    transition: opacity var(--duration-fast) var(--ease-out);
-  }
-
-  .row:is(:hover, :focus-visible) :global(.arrow) {
-    opacity: 1;
-  }
-
-  .row-thumb {
-    display: none;
-  }
-
-  .preview {
-    position: sticky;
-    top: calc(var(--header-height) + var(--space-8));
-  }
-
-  .frame {
-    display: grid;
-    aspect-ratio: 16 / 10;
-    overflow: hidden;
-    border-radius: 12px;
-    background: var(--color-surface);
-    box-shadow:
-      0 0 0 1px var(--color-rule),
-      var(--shadow-raised);
-  }
-
-  .cover {
-    grid-area: 1 / 1;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: top center;
-    opacity: 0;
-    transform: scale(1.02);
+    transform: translateX(100%);
     transition:
-      opacity var(--duration-base) var(--ease-in-out),
-      transform var(--duration-enter) var(--ease-spring);
+      transform 520ms var(--ease),
+      display 520ms allow-discrete,
+      overlay 520ms allow-discrete;
   }
 
-  .cover.is-shown {
-    opacity: 1;
+  .sheet[open] {
     transform: none;
   }
 
-  /* Phones and tablets: no frame; each row carries its own cover. */
-  @media (width < 64rem) {
-    .archive {
-      grid-template-columns: minmax(0, 1fr);
+  @starting-style {
+    .sheet[open] {
+      transform: translateX(100%);
+    }
+  }
+
+  .sheet::backdrop {
+    background: var(--color-scrim);
+    backdrop-filter: blur(3px);
+    opacity: 0;
+    transition:
+      opacity var(--duration-base) var(--ease),
+      display var(--duration-base) allow-discrete,
+      overlay var(--duration-base) allow-discrete;
+  }
+
+  .sheet[open]::backdrop {
+    opacity: 1;
+  }
+
+  @starting-style {
+    .sheet[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  .close {
+    position: absolute;
+    top: 1.125rem;
+    right: var(--space-6);
+    color: var(--color-text-subtle);
+    font-size: var(--text-xs);
+  }
+
+  .close:hover {
+    color: var(--color-text);
+  }
+
+  .sheet-title {
+    margin: var(--space-3) 0 1.25rem;
+    font-family: var(--font-serif);
+    font-size: 2.75rem;
+    font-weight: var(--weight-regular);
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  .sheet-text {
+    color: var(--color-text-muted);
+    line-height: 1.65;
+  }
+
+  .sheet dl {
+    display: grid;
+    gap: var(--space-2);
+    margin: var(--space-2) 0 var(--space-6);
+  }
+
+  .sheet dt {
+    margin-top: var(--space-4);
+  }
+
+  .sheet dd {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: 1.65;
+  }
+
+  .deck {
+    margin-top: var(--space-10);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .thumbs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+  }
+
+  /* Slides sit on one shared mat, muted until looked at. */
+  .thumb {
+    display: block;
+    aspect-ratio: 16 / 10;
+    padding: 5px;
+    border-radius: 3px;
+    background: rgb(31 31 29 / 0.06);
+    cursor: zoom-in;
+  }
+
+  .thumb :global(img) {
+    width: 100%;
+    height: 100%;
+    border-radius: 2px;
+    object-fit: cover;
+    object-position: 50% 0;
+    filter: saturate(0.6) contrast(0.95);
+    transition: filter var(--duration-slow) var(--ease);
+  }
+
+  .thumb:hover :global(img),
+  .thumb.big :global(img) {
+    filter: none;
+  }
+
+  .thumb.big {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    aspect-ratio: auto;
+    padding: var(--space-2);
+    cursor: zoom-out;
+  }
+
+  .thumb.big :global(img) {
+    height: auto;
+    object-fit: contain;
+  }
+
+  @media (width < 45rem) {
+    .product {
+      grid-template-columns: minmax(0, 1fr) 0.75rem;
+      gap: 2px var(--space-3);
+      padding-block: 0.875rem;
     }
 
-    .preview {
+    .product b {
+      grid-row: 1;
+      font-size: 0.90625rem;
+    }
+
+    .product .data {
+      grid-row: 2;
+      grid-column: 1;
+    }
+
+    .product p {
       display: none;
     }
 
-    .row {
-      grid-template-columns: minmax(0, 1fr) 4.5rem;
-      gap: var(--space-4);
+    .product :global(.arrow) {
+      grid-row: 1 / 3;
+      grid-column: 2;
+      align-self: center;
     }
 
-    .row-thumb {
-      display: block;
-      width: 4.5rem;
-      aspect-ratio: 1;
-      border-radius: 8px;
-      box-shadow: 0 0 0 1px var(--color-rule);
-      object-fit: cover;
-      object-position: top center;
+    .sheet {
+      inset: auto 0 0;
+      width: 100%;
+      height: 88dvh;
+      padding: var(--space-10) 1.375rem;
+      border-top: 1px solid var(--color-rule);
+      border-left: 0;
+      border-radius: 12px 12px 0 0;
+      transform: translateY(100%);
     }
 
-    .row :global(.arrow) {
-      display: none;
+    @starting-style {
+      .sheet[open] {
+        transform: translateY(100%);
+      }
+    }
+
+    .sheet-title {
+      font-size: 2.25rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sheet,
+    .sheet::backdrop {
+      transition: none;
     }
   }
 </style>

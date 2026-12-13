@@ -22,6 +22,14 @@
       "type": "string",
       "description": "The term the site shows, e.g. fall-2026."
     },
+    "facts": {
+      "default": [],
+      "description": "Short facts after the class times on the home page, e.g. '4 units'.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "buildings": {
       "default": {},
       "description": "Building names by room-code prefix, for map links.",
