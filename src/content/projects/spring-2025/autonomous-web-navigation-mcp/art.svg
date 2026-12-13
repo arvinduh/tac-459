@@ -1,0 +1,12 @@
+<svg viewBox="0 0 240 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Five sources, each filling to how well it answers">
+  <rect class="track" x="40" y="17" width="160" height="16" rx="7" />
+  <rect class="track" x="40" y="42" width="160" height="16" rx="7" />
+  <rect class="track" x="40" y="67" width="160" height="16" rx="7" />
+  <rect class="track" x="40" y="92" width="160" height="16" rx="7" />
+  <rect class="track" x="40" y="117" width="160" height="16" rx="7" />
+  <rect class="hue-1 grow" style="--d: 0" x="40" y="17" width="104" height="16" rx="7" />
+  <rect class="hue-2 grow" style="--d: 1" x="40" y="42" width="60" height="16" rx="7" />
+  <rect class="accent grow" style="--d: 2" x="40" y="67" width="144" height="16" rx="7" />
+  <rect class="hue-0 grow" style="--d: 3" x="40" y="92" width="84" height="16" rx="7" />
+  <rect class="hue-2 grow" style="--d: 4" x="40" y="117" width="40" height="16" rx="7" />
+</svg>

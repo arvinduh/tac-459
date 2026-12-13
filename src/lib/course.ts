@@ -130,12 +130,12 @@ export async function getProjectTerms() {
     .sort((a, b) => termRank(b.id) - termRank(a.id));
 }
 
-const ROLES = ['instructor', 'learningAssistant'] as const;
+const ROLES = ['instructor', 'teachingAssistant'] as const;
 
 /** Each staff role's name for one person. */
 export const ROLE_NAMES = {
   instructor: 'Instructor',
-  learningAssistant: 'Learning assistant',
+  teachingAssistant: 'Teaching assistant',
 } as const;
 
 /** Returns every term file in calendar order. */
@@ -168,37 +168,77 @@ export async function getTeachingRecord(personId: string) {
 }
 
 /**
- * Returns every term in calendar order and, per role, each person's place
- * on the tenure timeline: a lane and the unbroken runs of terms they served.
+ * Returns everyone who has taught, for a timeline of terms beside a list of
+ * people: the terms that had staff, oldest first, the lane counts, and each
+ * person with their lane and, per role, the unbroken runs of terms they held
+ * it (term positions count from 0), latest role first.
+ *
+ * Anyone who has ever been an instructor takes the leftmost lanes, so the
+ * instructors read as one column; teaching assistants pack into the lanes
+ * after them. People whose terms never overlap share a lane, so each group
+ * has only as many lanes as its most people in one term. People come newest
+ * first: whoever taught most recently, then instructors, then whoever
+ * started earlier.
  */
-export async function getStaffTimeline() {
-  const terms = await getTermsInOrder();
-  const groups = await Promise.all(
-    ROLES.map(async (role) => {
-      const served = new Map<string, number[]>();
-      terms.forEach(({ data }, index) => {
-        for (const member of data.staff) {
-          if (member.role !== role) continue;
-          const id = member.person.id;
-          served.set(id, [...(served.get(id) ?? []), index]);
-        }
-      });
-      const placements = placeInLanes(
-        [...served].map(([id, indices]) => ({ id, terms: indices })),
-      );
-      const people = await Promise.all(
-        placements.map(async ({ id, lane, runs }) => {
-          const person = await getEntry('people', id);
-          if (!person) throw new Error(`Person '${id}' is missing`);
-          return { person, lane, runs };
-        }),
-      );
-      const laneCount = Math.max(0, ...placements.map(({ lane }) => lane + 1));
-      return { role, laneCount, people };
+export async function getStaffHistory() {
+  const [all, current] = await Promise.all([
+    getTermsInOrder(),
+    getCurrentTerm(),
+  ]);
+  const terms = all.filter(({ data }) => data.staff.length > 0);
+  const served = new Map<string, Map<(typeof ROLES)[number], number[]>>();
+  terms.forEach(({ data }, index) => {
+    for (const { person, role } of data.staff) {
+      const roles = served.get(person.id) ?? new Map();
+      roles.set(role, [...(roles.get(role) ?? []), index]);
+      served.set(person.id, roles);
+    }
+  });
+  const held = [...served].map(([id, roles]) => ({
+    id,
+    terms: [...roles.values()].flat(),
+  }));
+  const isInstructor = (id: string) => served.get(id)!.has('instructor');
+  const instructors = placeInLanes(held.filter(({ id }) => isInstructor(id)));
+  const instructorLanes = Math.max(
+    0,
+    ...instructors.map(({ lane }) => lane + 1),
+  );
+  const assistants = placeInLanes(
+    held.filter(({ id }) => !isInstructor(id)),
+  ).map((placed) => ({ ...placed, lane: placed.lane + instructorLanes }));
+  const now = terms.findIndex(({ id }) => id === current.id);
+  const people = await Promise.all(
+    [...instructors, ...assistants].map(async ({ id, lane, runs }) => {
+      const person = await getEntry('people', id);
+      if (!person) throw new Error(`Person '${id}' is missing`);
+      const roles = [...served.get(id)!]
+        .map(([role, positions]) => ({ role, runs: toRuns(positions) }))
+        .toSorted((a, b) => b.runs.at(-1)![1] - a.runs.at(-1)![1]);
+      const first = runs[0]![0];
+      const last = runs.at(-1)![1];
+      const instructor = isInstructor(id);
+      return {
+        person,
+        instructor,
+        lane,
+        roles,
+        first,
+        last,
+        current: last === now,
+      };
     }),
   );
   return {
     terms: terms.map(({ id }) => ({ id, label: termLabel(id) })),
-    groups,
+    now,
+    instructorLanes,
+    lanes: Math.max(0, ...people.map(({ lane }) => lane + 1)),
+    people: people.toSorted(
+      (a, b) =>
+        b.last - a.last ||
+        Number(b.instructor) - Number(a.instructor) ||
+        a.first - b.first,
+    ),
   };
 }

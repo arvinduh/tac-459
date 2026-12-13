@@ -3,7 +3,8 @@
   "type": "object",
   "properties": {
     "title": {
-      "type": "string"
+      "type": "string",
+      "description": "The full name, e.g. 'BriefTube: AI-Powered YouTube Video Summarizer'. Lists show only the part before a colon."
     },
     "team": {
       "minItems": 1,
@@ -24,6 +25,16 @@
     "built": {
       "type": "string",
       "description": "How the team built it."
+    },
+    "link": {
+      "description": "The live product, if it is still online.",
+      "type": "string",
+      "format": "uri"
+    },
+    "featured": {
+      "default": false,
+      "description": "Shows the product on the home page with the art.svg beside this file. At most three.",
+      "type": "boolean"
     }
   },
   "required": [

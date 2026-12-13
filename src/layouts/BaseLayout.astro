@@ -137,9 +137,11 @@ const fullTitle = title ? `${title} · ${courseCode}` : site.homeTitle;
     </main>
     <SiteFooter courseCode={courseCode} title={courseTitle} />
     <script>
-      import { startHints } from '@tac/interact';
+      import { startHints, startPills, startPreviews } from '@tac/interact';
 
       startHints();
+      startPreviews();
+      document.addEventListener('astro:page-load', startPills);
 
       // A page transition is cancelled when the window resizes mid-way, as a
       // phone's address bar does. The new page still loads; only the
@@ -147,6 +149,23 @@ const fullTitle = title ? `${title} · ${courseCode}` : site.homeTitle;
       // logs an error, so mark it as expected here.
       document.addEventListener('astro:before-swap', (event) => {
         event.viewTransition.ready.catch(() => {});
+      });
+
+      // Touch screens have no hover, so a portrait marked `data-warm` turns
+      // to color while it crosses the middle of the screen instead.
+      document.addEventListener('astro:page-load', () => {
+        if (!matchMedia('(hover: none)').matches) return;
+        const observer = new IntersectionObserver(
+          (entries) => {
+            for (const { target, isIntersecting } of entries) {
+              target.classList.toggle('warm', isIntersecting);
+            }
+          },
+          { rootMargin: '-35% 0px -35% 0px' },
+        );
+        for (const item of document.querySelectorAll('[data-warm]')) {
+          observer.observe(item);
+        }
       });
     </script>
   </body>

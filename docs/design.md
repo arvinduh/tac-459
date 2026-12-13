@@ -15,6 +15,17 @@ tokens (`--color-brand`, `--text-lg`, …), never hex codes or pixel sizes.
   course information. Anything that has weeks lights them on it.
 - **Most important first.** Home tells the story, each page goes one level
   deeper, and a week shows only its title until opened.
+- **Say what a row does.** An arrow on the right means the row goes to another
+  page. A row without one either holds its weeks on the semester line when
+  clicked (tap again to let go) or is only text. A soft pill slides behind the
+  row the mouse is on and rests on the held one, as on arvinduh.github.io/web.
+  Touch screens get every view by tapping, never by holding.
+- **Previews add, never replace.** On screens with a mouse and room, a row can
+  show a small frosted card in the margin beside it (`data-preview`): a
+  miniature of the page it leads to, fading at the bottom, with one line of
+  facts underneath. Lists that carry previews keep a reading width (46rem) so
+  the card always comes off to the side and never covers the list. A preview is
+  never text alone, and nothing lives only in a preview.
 - **One way to do each thing.** One control switches tracks, one tap opens a
   week, one click opens a product.
 
@@ -53,6 +64,9 @@ the left, an onward link or a data label on the right) over one hairline, then
 rows: a data label, a name, a note. On phones the notes drop, so each section is
 a list of names that leads to the next page.
 
+The header links Home, Course, Projects and Team, and underlines the current
+page.
+
 - **Home:** the promise, the blurb and one line of facts; the semester with its
   milestones; what you learn (modules); what students ship (recent products);
   who teaches it.
@@ -60,14 +74,35 @@ a list of names that leads to the next page.
   header. The control shows one track at a time; its weeks are titles that open
   one at a time. Hidden tracks stay in the page as `until-found` text, so
   find-in-page and search engines still reach them.
-- **Projects:** one line per product with term tabs. A row is a link to the
-  product's page; with script it opens a side sheet (a bottom sheet on phones),
-  words first and deck thumbnails last.
-- **Team:** the current team as portraits, then everyone who has taught, packed
-  into the fewest lanes per role on a term axis.
+- **Projects:** rows grouped under their term, one row per product (name over a
+  one-line summary), each previewing its first screenshot. The term's name sits
+  in the label column; it previews that term's class photo and opens it in a
+  sheet, so photos show only when asked for. A search field (name, summary,
+  description, build notes and team) and a term menu that marks picked terms
+  with a check narrow the list; the menu scales where tabs would overflow. A row
+  is a link to the product's page; with script it opens a side sheet (a bottom
+  sheet on phones), words first and deck thumbnails last.
+- **Team:** the current team as portraits (round on phones, like the person page
+  they morph into), then everyone who has taught: those teaching now, a
+  hairline, then the past, each sorted by when they left. Under each name every
+  role they held shows as term codes with breaks kept (`TA F24, S25–now`), keyed
+  by a swatch to its bar color. Beside the list a pinned vertical timeline
+  (newest term on top) draws each run as a thin bar in a lane: instructors take
+  the leftmost lanes, as many as the most instructors in one term, and teaching
+  assistants pack into the lanes after them the same way. Pointing at a person
+  lights their bars; on touch screens the row at mid-screen does. Both grow
+  downward, the one direction that works on every screen.
+
+Home shows at most three featured products, each with a drawing (`art.svg`
+beside its `project.json`) in the language of usched's loading week: faint
+rounded tracks that colored blocks slot into, one block in Cardinal, looping
+while on screen. Each is one bold motif that reads from across a room.
+`ProjectArt.astro` lists the classes a drawing may use.
 
 Portraits and slides are muted (grayscale, or desaturated on a shared mat) until
-pointed at, so photos from different sources read as one set.
+pointed at, so photos from different sources read as one set. On touch screens a
+portrait marked `data-warm` turns to color while it crosses the middle of the
+screen instead.
 
 ## Linking to the semester line
 

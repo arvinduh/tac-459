@@ -1,0 +1,168 @@
+---
+/**
+ * A featured product's drawing: the art.svg beside its project.json, a few
+ * rounded blocks that move on a loop while the drawing is on screen.
+ *
+ * The drawings borrow usched's loading week: faint rounded tracks that
+ * colored blocks slot into. Every drawing uses one vocabulary of classes,
+ * styled here: `track` for the faint lanes, `hue-0` to `hue-2` for blocks,
+ * `accent` for the one Cardinal block. Motion classes loop with a stagger
+ * of `--d` steps of 90ms: `slot` drops a block into its track, `grow` fills
+ * a bar from the left and `pulse` breathes a bar from its middle.
+ */
+interface Props {
+  /** The project's id, e.g. 'spring-2025/brieftube'. */
+  id: string;
+}
+
+const { id } = Astro.props;
+const drawings = import.meta.glob<string>('../content/projects/*/*/art.svg', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+const svg = drawings[`../content/projects/${id}/art.svg`];
+if (!svg) {
+  throw new Error(
+    `src/content/projects/${id}/art.svg is missing; a featured product needs its drawing`,
+  );
+}
+---
+
+<div class="art" data-art set:html={svg} />
+
+<script>
+  // Loop each drawing only while it is on screen, so idle pages stay idle.
+  document.addEventListener('astro:page-load', () => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const { isIntersecting, target } of entries) {
+          target.classList.toggle('play', isIntersecting);
+        }
+      },
+      { threshold: 0.25 },
+    );
+    for (const art of document.querySelectorAll('[data-art]')) {
+      observer.observe(art);
+    }
+  });
+</script>
+
+<style>
+  .art {
+    --step: 90ms;
+    --hue-0: #0f6e56;
+    --hue-1: #534ab7;
+    --hue-2: #185fa5;
+  }
+
+  .art :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .art :global(.track) {
+    fill: rgb(31 31 29 / 0.06);
+  }
+
+  .art :global(.hue-0) {
+    fill: var(--hue-0);
+  }
+
+  .art :global(.hue-1) {
+    fill: var(--hue-1);
+  }
+
+  .art :global(.hue-2) {
+    fill: var(--hue-2);
+  }
+
+  .art :global(.accent) {
+    fill: var(--color-brand);
+  }
+
+  /* Motion: loops wait at their first frame until the drawing is seen. */
+  .art :global(:is(.slot, .grow, .pulse)) {
+    transform-box: fill-box;
+    animation: art-slot 2400ms var(--ease) calc(var(--d) * var(--step)) infinite
+      both paused;
+  }
+
+  .art :global(.slot) {
+    transform-origin: center;
+  }
+
+  .art :global(.grow) {
+    transform-origin: left center;
+    animation-name: art-grow;
+  }
+
+  .art :global(.pulse) {
+    transform-origin: center;
+    animation-name: art-pulse;
+    animation-duration: 1400ms;
+    animation-timing-function: ease-in-out;
+  }
+
+  .art:global(.play) :global(:is(.slot, .grow, .pulse)) {
+    animation-play-state: running;
+  }
+
+  @keyframes art-slot {
+    0% {
+      opacity: 0;
+      transform: translateY(-8px) scale(0.9);
+    }
+
+    14%,
+    72% {
+      opacity: 1;
+      transform: none;
+    }
+
+    86%,
+    100% {
+      opacity: 0;
+      transform: translateY(6px) scale(0.96);
+    }
+  }
+
+  @keyframes art-grow {
+    0% {
+      opacity: 0;
+      transform: scaleX(0.1);
+    }
+
+    18%,
+    72% {
+      opacity: 1;
+      transform: none;
+    }
+
+    86%,
+    100% {
+      opacity: 0;
+      transform: none;
+    }
+  }
+
+  @keyframes art-pulse {
+    0%,
+    100% {
+      transform: scaleY(0.45);
+    }
+
+    50% {
+      transform: none;
+    }
+  }
+
+  /* Reduced motion keeps every drawing filled and still. */
+  @media (prefers-reduced-motion: reduce) {
+    .art :global(:is(.slot, .grow, .pulse)) {
+      animation: none;
+    }
+  }
+</style>

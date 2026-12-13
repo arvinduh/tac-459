@@ -79,7 +79,7 @@
             "type": "string",
             "enum": [
               "instructor",
-              "learningAssistant"
+              "teachingAssistant"
             ]
           },
           "officeHours": {

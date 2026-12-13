@@ -1,13 +1,16 @@
 ---
 /**
- * One person as a row: their role as data, a small portrait and their name,
- * then their first position, linking to their page.
+ * One person as a row: their role as data, then a small portrait beside
+ * their name and first position, and an arrow to their page. The row's
+ * preview is a small copy of that page (PersonPreview).
  *
  * The portrait and name share transition names with the person page, so
  * they carry over when the row is followed.
  */
 import type { CollectionEntry } from 'astro:content';
 import { href } from '../lib/paths';
+import Arrow from './Arrow.astro';
+import PersonPreview from './PersonPreview.astro';
 import Portrait from './Portrait.astro';
 
 interface Props {
@@ -17,20 +20,29 @@ interface Props {
 
 const { person, role } = Astro.props;
 const { name, honorific, positions } = person.data;
+const displayName = honorific ? `${honorific} ${name}` : name;
 ---
 
-<a class="row person-row" href={href(`/team/${person.id}/`)}>
+<a
+  class="row person-row"
+  href={href(`/team/${person.id}/`)}
+  data-warm
+  data-preview={`preview-${person.id}`}
+>
   <span class="data">{role}</span>
   <span class="who">
     <span class="face">
       <Portrait person={person} size={44} />
     </span>
-    <b transition:name={`name-${person.id}`}>
-      {honorific ? `${honorific} ${name}` : name}
-    </b>
+    <span class="row-text">
+      <b transition:name={`name-${person.id}`}>{displayName}</b>
+      <p>{positions[0]}</p>
+      <span class="data inline-role">{role}</span>
+    </span>
   </span>
-  <p>{positions[0]}</p>
+  <Arrow />
 </a>
+<PersonPreview person={person} />
 
 <style>
   .person-row {
@@ -52,21 +64,23 @@ const { name, honorific, positions } = person.data;
     filter: none;
   }
 
-  /* Phones: name first, the role and position tucked under it. */
+  .inline-role {
+    display: none;
+  }
+
+  /* Phones: the role moves under the name, where it has room. */
   @media (width < 45rem) {
     .person-row {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0;
+      grid-template-columns: minmax(0, 1fr) 0.75rem;
     }
 
-    .who {
-      order: -1;
+    .person-row > .data,
+    .who p {
+      display: none;
     }
 
-    .data,
-    .person-row p {
-      grid-column: 1;
-      padding-left: calc(2.75rem + var(--space-4));
+    .inline-role {
+      display: block;
     }
   }
 </style>

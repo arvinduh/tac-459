@@ -86,7 +86,7 @@ test('currentTermProblems catches a term copied forward', () => {
   const copied = {
     classes: { start: '2026-08-24', end: '2026-12-04' },
     meetings: [],
-    staff: [{ role: 'learningAssistant' }],
+    staff: [{ role: 'teachingAssistant' }],
   };
   assert.deepEqual(currentTermProblems('spring-2027', copied), [
     'add its class meetings',

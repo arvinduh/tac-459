@@ -24,7 +24,7 @@ export async function getStaticPaths() {
 }
 
 const { project } = Astro.props;
-const { title, team, summary, description, built, images } = project.data;
+const { title, team, summary, description, built, images, link } = project.data;
 const [term = ''] = project.id.split('/');
 const [cover, ...rest] = images;
 ---
@@ -41,6 +41,11 @@ const [cover, ...rest] = images;
       <h1 class="title project-title">{title}</h1>
       <p class="data">{termLabel(term)}</p>
       <p class="project-lede">{summary}</p>
+      {link && (
+        <a class="link" href={link}>
+          Open the live product
+        </a>
+      )}
     </header>
 
     <div class="page-width">

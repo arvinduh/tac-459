@@ -1,0 +1,41 @@
+---
+/**
+ * A person's preview: a small copy of their page, kept in a template for a
+ * row that points to them (`data-preview="preview-<id>"`).
+ *
+ * It holds their portrait in color, name, positions and the start of their
+ * bio, with the terms they taught underneath; previews.ts shows it.
+ */
+import { render, type CollectionEntry } from 'astro:content';
+import { getTeachingRecord } from '../lib/course';
+import Portrait from './Portrait.astro';
+
+interface Props {
+  person: CollectionEntry<'people'>;
+}
+
+const { person } = Astro.props;
+const { name, honorific, positions } = person.data;
+const { Content } = await render(person);
+const record = await getTeachingRecord(person.id);
+---
+
+<template id={`preview-${person.id}`}>
+  <div class="preview-page">
+    <span class="preview-face">
+      <Portrait person={person} size={48} color />
+    </span>
+    <b class="preview-title preview-name">
+      {honorific ? `${honorific} ${name}` : name}
+    </b>
+    <span class="preview-roles">{positions.join(' · ')}</span>
+    <div class="preview-prose">
+      <Content />
+    </div>
+  </div>
+  {record.length > 0 && (
+    <p class="preview-meta">
+      {record.map(({ role, terms }) => `${role} · ${terms}`).join('; ')}
+    </p>
+  )}
+</template>
