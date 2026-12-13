@@ -17,7 +17,7 @@
       "title": "AI company overview",
       "promise": "Study the companies building on them.",
       "weeks": {
-        "from": 6,
+        "from": 8,
         "to": 11
       },
       "summary": "Teams study an emerging AI company backed by Y Combinator or a leading venture firm, analyzing its product, technology, customers and market, then present it with a concrete generative AI use case.",
@@ -26,15 +26,15 @@
           "title": "Select an emerging company",
           "text": "Teams of six, four of which may have seven, choose a company at the pre-seed, seed, Series A or Series B stage with an emerging generative AI application. Y Combinator companies are preferred; other choices need the professor's approval. Every team discusses its choice with the professor before preparing the overview.",
           "weeks": {
-            "from": 6,
-            "to": 6
+            "from": 8,
+            "to": 9
           }
         },
         {
           "title": "Explain the product and technology",
           "text": "Cover the problem, product, generative AI technology, target customers, use case, differentiation and market opportunity, with one or two concrete examples that show how the product works and what makes it distinctive.",
           "weeks": {
-            "from": 7,
+            "from": 10,
             "to": 10
           }
         },
@@ -57,7 +57,7 @@
         "from": 8,
         "to": 16
       },
-      "summary": "Teams take a product from idea to a shared MVP, through multiple prototypes, to a complete application built on frontier-model APIs, ending in a live demo and a startup-style launch pitch.",
+      "summary": "Teams take a product from idea to a shared MVP, through multiple prototypes, to a complete application built on frontier-model APIs, ending in a live demo and a startup-style launch pitch. Students start from course code and build more and more with AI coding tools such as Codex, Claude or Muse Code.",
       "steps": [
         {
           "title": "Form teams",
