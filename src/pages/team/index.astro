@@ -1,31 +1,41 @@
 ---
 /**
- * This term's teaching team, grouped by role, then a timeline of everyone
- * who has taught the course; each person links to their own page.
+ * This term's teaching team as portraits, then a chart of everyone who has
+ * taught the course; each person links to their own page.
  */
+import { Image } from 'astro:assets';
 import PageHeader from '../../components/PageHeader.astro';
-import PersonRow from '../../components/PersonRow.astro';
 import Section from '../../components/Section.astro';
 import StaffTimeline from '../../components/StaffTimeline.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { getCurrentStaff, getCurrentTerm, getSite } from '../../lib/course';
+import {
+  getCurrentStaff,
+  getCurrentTerm,
+  getSite,
+  getStaffTimeline,
+  ROLE_NAMES,
+} from '../../lib/course';
+import { href } from '../../lib/paths';
 import { formatSession } from '@tac/content';
 
-const site = await getSite();
-const term = await getCurrentTerm();
-const staff = await getCurrentStaff();
+const [site, term, staff, timeline] = await Promise.all([
+  getSite(),
+  getCurrentTerm(),
+  getCurrentStaff(),
+  getStaffTimeline(),
+]);
+const everyone = new Set(
+  timeline.groups.flatMap(({ people }) =>
+    people.map(({ person }) => person.id),
+  ),
+).size;
 
-const groups = [
-  { id: 'instructors', role: 'instructor', label: 'Instructors' },
-  {
-    id: 'learning-assistants',
-    role: 'learningAssistant',
-    label: 'Learning assistants',
-  },
-].map((group) => ({
-  ...group,
-  members: staff.filter((member) => member.role === group.role),
-}));
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter((_, index, all) => index === 0 || index === all.length - 1)
+    .map((word) => word[0])
+    .join('');
 
 const description = `The ${term.label} instructors and learning assistants of ${site.courseCode}, ${site.title}.`;
 ---
@@ -33,47 +43,141 @@ const description = `The ${term.label} instructors and learning assistants of ${
 <BaseLayout title="Team" description={description}>
   <PageHeader
     title="Team"
-    lede={`The instructors and learning assistants teaching ${site.courseCode} in ${term.label}.`}
+    lede="Industry researchers teach the course. Learning assistants support every lab and every team."
   />
-  <div class="groups">
-    {groups.map(({ id, label, members }) => (
-      <Section id={id} label={label}>
-        <ul class="plain-list person-list">
-          {members.map(({ person, officeHours }) => (
-            <li class="reveal">
-              <PersonRow
-                person={person}
-                withSummary
-                {...(officeHours && {
-                  detail: `Office hours · ${
-                    typeof officeHours === 'string'
-                      ? officeHours
-                      : formatSession(officeHours)
-                  }`,
-                })}
-              />
-            </li>
-          ))}
-        </ul>
-      </Section>
-    ))}
-    <Section id="over-the-years" label="Over the years">
-      <StaffTimeline currentTermId={site.currentTerm.id} />
-    </Section>
-  </div>
+
+  <Section id="current" label={term.label}>
+    <span slot="aside" class="data">
+      Teaching team
+    </span>
+    <ul class="plain-list cards">
+      {staff.map(({ person, role, officeHours }, index) => {
+        const { name, honorific, photo, summary, positions } = person.data;
+        return (
+          <li class="settle" style={`--i: ${index + 2}`}>
+            <a class="card" href={href(`/team/${person.id}/`)}>
+              {photo ? (
+                <Image
+                  class="photo"
+                  src={photo}
+                  alt=""
+                  widths={[280, 560]}
+                  sizes="(width < 45rem) 50vw, 16rem"
+                  transition:name={`photo-${person.id}`}
+                />
+              ) : (
+                <span class="photo initials" aria-hidden="true">
+                  {initials(name)}
+                </span>
+              )}
+              <span class="data">{ROLE_NAMES[role]}</span>
+              <b class="name" transition:name={`name-${person.id}`}>
+                {honorific ? `${honorific} ${name}` : name}
+              </b>
+              <p class="about">{summary ?? positions.join(' · ')}</p>
+              {officeHours && (
+                <p class="hours">
+                  Office hours ·{' '}
+                  {typeof officeHours === 'string'
+                    ? officeHours
+                    : formatSession(officeHours)}
+                </p>
+              )}
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  </Section>
+
+  <Section
+    id="over-the-years"
+    label={`Everyone who has taught ${site.courseCode}`}
+  >
+    <span slot="aside" class="data">
+      {everyone} people · {timeline.terms.length} terms
+    </span>
+    <StaffTimeline currentTermId={site.currentTerm.id} />
+  </Section>
 </BaseLayout>
 
 <style>
-  .groups {
+  .cards {
     display: grid;
-    gap: var(--space-section);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-10) var(--space-6);
+    margin-top: var(--space-10);
   }
 
-  .person-list > li + li {
-    border-top: 1px solid var(--color-rule);
+  .card {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
   }
 
-  .person-list > li:first-child :global(.person-row) {
-    padding-top: 0;
+  /* Portraits share one crop and one grade, warming to color on hover. */
+  .photo {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    margin-bottom: var(--space-2);
+    border-radius: var(--radius);
+    object-fit: cover;
+    filter: grayscale(1);
+    transition: filter var(--duration-slow) var(--ease);
+  }
+
+  .card:is(:hover, :focus-visible) .photo {
+    filter: none;
+  }
+
+  .initials {
+    display: grid;
+    place-items: center;
+    background: var(--color-wash);
+    color: var(--color-text-subtle);
+    font-size: 1.5rem;
+  }
+
+  .name {
+    font-family: var(--font-serif);
+    font-size: 1.75rem;
+    font-weight: var(--weight-regular);
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+  }
+
+  .about {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--color-text-muted);
+    font-size: 0.84375rem;
+    line-height: 1.6;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+  }
+
+  .hours {
+    color: var(--color-text-subtle);
+    font-size: var(--text-xs);
+  }
+
+  @media (width < 60rem) {
+    .cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (width < 45rem) {
+    .cards {
+      gap: var(--space-8) var(--space-4);
+    }
+
+    .name {
+      font-size: 1.375rem;
+    }
+
+    .about {
+      -webkit-line-clamp: 3;
+    }
   }
 </style>

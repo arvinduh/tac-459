@@ -70,7 +70,7 @@ const hasDetails = contacts.length > 0 || Boolean(person.body?.trim());
           eager
         />
       </div>
-      <h1 class="person-name" transition:name={`name-${person.id}`}>
+      <h1 class="title person-name" transition:name={`name-${person.id}`}>
         {displayName}
       </h1>
       <ul class="person-roles">
@@ -118,11 +118,11 @@ const hasDetails = contacts.length > 0 || Boolean(person.body?.trim());
     display: grid;
     justify-items: start;
     gap: var(--space-6);
-    padding-top: var(--space-12);
+    padding-top: clamp(4rem, 2rem + 8vh, 9rem);
   }
 
   .person-header > :not(.person-photo) {
-    animation: rise var(--duration-slow) var(--ease-out) both;
+    animation: settle 560ms var(--ease) backwards;
   }
 
   .person-header :global(.back-link) {
@@ -139,9 +139,7 @@ const hasDetails = contacts.length > 0 || Boolean(person.body?.trim());
   }
 
   .person-name {
-    font-size: var(--text-title);
-    line-height: 1.05;
-    letter-spacing: var(--tracking-display);
+    font-size: clamp(2.5rem, 1.8rem + 3vw, 4.5rem);
   }
 
   .person-roles {
@@ -178,6 +176,11 @@ const hasDetails = contacts.length > 0 || Boolean(person.body?.trim());
 
   .contact-list a {
     color: var(--color-text);
+    transition: color var(--duration-fast) var(--ease);
+  }
+
+  .contact-list a:hover {
+    color: var(--color-brand);
   }
 
   .prose {
@@ -188,7 +191,7 @@ const hasDetails = contacts.length > 0 || Boolean(person.body?.trim());
 
   .prose :global(h2) {
     margin-top: var(--space-8);
-    font-size: var(--text-lg);
+    font-size: var(--text-base);
   }
 
   .prose :global(ul) {
@@ -200,6 +203,6 @@ const hasDetails = contacts.length > 0 || Boolean(person.body?.trim());
   }
 
   .prose :global(strong) {
-    font-weight: var(--weight-semibold);
+    font-weight: var(--weight-medium);
   }
 </style>

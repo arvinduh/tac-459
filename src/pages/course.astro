@@ -1,297 +1,505 @@
 ---
 /**
- * The course in full: the semester line, then each part of the course.
+ * The course week by week: the semester line, a control that picks one of
+ * its three tracks, and that track's weeks as titles that open in place.
  *
- * The line comes first, so the shape of the semester reads before any
- * paragraph, and every bar opens its detail in place. Each part follows as
- * a full section anchored by its id, so /course/#capstone links straight to
- * it and its words are real page text for search engines. The capstone
- * ends with products past teams shipped, the path from course to project.
+ * The line and the control stay pinned under the header, so whatever is
+ * open or pointed at lights its weeks on the line. One track shows at a
+ * time and the control is the only way to switch; /course/#capstone opens
+ * straight to a track. Hidden tracks stay in the page as `until-found`
+ * text, so search engines and find-in-page still reach every week.
  */
-import { buildLanes, formatWeeks } from '@tac/content';
-import { Image } from 'astro:assets';
-import Arrow from '../components/Arrow.astro';
+import { moduleSpans, stepSpans, type Span } from '@tac/content';
 import PageHeader from '../components/PageHeader.astro';
 import SemesterLine from '../components/SemesterLine.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { getModules, getOverview, getProjectTerms } from '../lib/course';
-import { href } from '../lib/paths';
+import { getCurrentTerm, getModules, getOverview } from '../lib/course';
 
-const [overview, modules, projectTerms] = await Promise.all([
+const [overview, modules, term] = await Promise.all([
   getOverview(),
   getModules(),
-  getProjectTerms(),
+  getCurrentTerm(),
 ]);
 const parts = overview.parts.toSorted((a, b) => a.weeks.from - b.weeks.from);
-const { last, lanes } = buildLanes(parts, modules);
 
-// The newest term's first three products show what the capstone produces.
-const shipped = (
-  projectTerms.find(({ projects }) => projects.length > 0)?.projects ?? []
-).slice(0, 3);
+const SEGMENT_NAMES: Record<string, string> = {
+  curriculum: 'Lectures',
+  'company-overview': 'Company overview',
+  capstone: 'Capstone',
+};
 
-/** Each module's first week, counted from the curriculum's start. */
-const curriculum = parts.find(({ id }) => id === 'curriculum');
-let nextWeek = curriculum?.weeks.from ?? 1;
-const moduleWeeks = modules.map(({ title, weeks }) => {
-  const from = nextWeek;
-  nextWeek += weeks.length;
-  return {
-    title,
-    span: formatWeeks({ from, to: nextWeek - 1 }),
-    weeks: weeks.map((topics, index) => ({ ...topics, week: from + index })),
-  };
-});
+interface Item {
+  span: Span;
+  title: string;
+  tag?: string | undefined;
+  text?: string;
+  core?: string[];
+  deeper?: string[];
+}
+
+/** One part's weeks, grouped under module names where it has modules. */
+function groupsOf(part: (typeof parts)[number]) {
+  if (part.id === 'curriculum') {
+    const spans = moduleSpans(modules, part.weeks);
+    return modules.map(({ title, weeks }, index) => {
+      const span = spans[index]!;
+      return {
+        label: `Module ${index + 1}`,
+        title,
+        span,
+        items: weeks.map((week, offset): Item => ({
+          ...week,
+          span: { from: span.from + offset, to: span.from + offset },
+        })),
+      };
+    });
+  }
+  const spans = stepSpans(part);
+  return [
+    {
+      items: part.steps.map((step, index): Item => ({
+        ...step,
+        span: spans[index]!,
+      })),
+    },
+  ];
+}
+
+const pad = (week: number) => String(week).padStart(2, '0');
+const shortWeeks = ({ from, to }: Span) =>
+  from === to ? `W${pad(from)}` : `W${pad(from)}–${pad(to)}`;
+const first = parts[0]?.id;
 ---
 
 <BaseLayout title="Course" description={overview.blurb}>
-  <PageHeader title="Course" lede={overview.blurb} />
-  <div class="page-width">
-    <SemesterLine last={last} lanes={lanes} />
-  </div>
+  <PageHeader
+    title="Course"
+    lede="One semester, three tracks. Pick a track to see it week by week."
+  />
 
-  {parts.map(({ id, title, weeks, promise, detail, steps }) => (
-    <section class="page-width part" id={id} aria-labelledby={`${id}-title`}>
-      <header class="part-head">
-        <p class="data">{formatWeeks(weeks)}</p>
-        <h2 class="part-title" id={`${id}-title`}>
-          {title}
-        </h2>
-        <p class="part-promise">{promise}</p>
-      </header>
-      <div class="part-body">
-        <p class="part-detail">{detail}</p>
-
-        {id === 'curriculum' && (
-          <ol class="plain-list modules">
-            {moduleWeeks.map(({ title: module, span, weeks: topics }) => (
-              <li class="module">
-                <h3 class="module-title">
-                  {module}
-                  <span class="data">{span}</span>
-                </h3>
-                <ol class="plain-list rows">
-                  {topics.map(({ week, title: topic, core, deeper }) => (
-                    <li class="row">
-                      <span class="data">Week {week}</span>
-                      <div>
-                        <p class="row-title">{topic}</p>
-                        <p class="row-text">{core.join(' · ')}</p>
-                        {deeper.length > 0 && (
-                          <p class="row-deeper">
-                            Going further: {deeper.join(' · ')}
-                          </p>
-                        )}
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              </li>
-            ))}
-          </ol>
-        )}
-
-        {id !== 'curriculum' && steps.length > 0 && (
-          <ol class="plain-list rows">
-            {steps.map(({ title: step, text }, index) => (
-              <li class="row">
-                <span class="data">
-                  {steps.length === weeks.to - weeks.from + 1
-                    ? `Week ${weeks.from + index}`
-                    : `Step ${index + 1}`}
-                </span>
-                <div>
-                  <p class="row-title">{step}</p>
-                  <p class="row-text">{text}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        )}
-
-        {id === 'capstone' && shipped.length > 0 && (
-          <div class="shipped">
-            <h3 class="shipped-title">Shipped by past teams</h3>
-            <ul class="plain-list shipped-list">
-              {shipped.map(({ id: product, data }) => (
-                <li>
-                  <a
-                    class="shipped-link"
-                    href={href(`/projects/${product}/`)}
-                    data-card={`project-${product.replace('/', '-')}`}
-                  >
-                    {data.title}
-                    <Arrow />
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <a class="arrow-link" href={href('/projects/')}>
-              Every product
-              <Arrow />
-            </a>
-          </div>
-        )}
+  <section class="page-width section" aria-labelledby="semester-heading">
+    <div class="head">
+      <h2 id="semester-heading">The semester</h2>
+      <span class="data">{term.label}</span>
+    </div>
+    <div class="dock">
+      <SemesterLine parts={parts} milestones={overview.milestones} />
+      <div class="segs" role="tablist" aria-label="Tracks">
+        {parts.map(({ id, weeks }) => (
+          <a
+            class="seg"
+            href={`#${id}`}
+            role="tab"
+            aria-selected={id === first ? 'true' : 'false'}
+            aria-controls={id}
+            data-k={id}
+          >
+            <i class={`swatch lane-${id}`}></i>
+            {SEGMENT_NAMES[id] ?? id}
+            <span class="data">
+              {pad(weeks.from)}–{pad(weeks.to)}
+            </span>
+          </a>
+        ))}
+        <span class="ink" aria-hidden="true"></span>
       </div>
-    </section>
-  ))}
+    </div>
 
-  {shipped.map(({ id: product, data }) => (
-    <template id={`card-project-${product.replace('/', '-')}`}>
-      <Image
-        class="card-image"
-        src={data.images[0]}
-        alt=""
-        widths={[352, 704]}
-        sizes="22rem"
-      />
-      <p class="card-title">{data.title}</p>
-      <p class="card-text">{data.summary}</p>
-    </template>
-  ))}
+    <div class="panes">
+      {parts.map((part) => (
+        <div
+          class="pane"
+          id={part.id}
+          role="tabpanel"
+          data-track={part.id}
+          hidden={part.id === first ? undefined : 'until-found'}
+        >
+          <h3 class="promise">{part.promise}</h3>
+          <p class="intro">{part.summary}</p>
+          {groupsOf(part).map((group) => (
+            <>
+              {'label' in group && (
+                <p
+                  class="module"
+                  data-a={group.span.from}
+                  data-b={group.span.to}
+                >
+                  <span class="data">{group.label}</span>
+                  {group.title}
+                </p>
+              )}
+              {group.items.map(({ span, title, tag, text, core, deeper }) => (
+                <details class="week" data-a={span.from} data-b={span.to}>
+                  <summary>
+                    <span class="data">{shortWeeks(span)}</span>
+                    <b>{title}</b>
+                    {tag && (
+                      <span class:list={['data', 'tag', part.id]}>{tag}</span>
+                    )}
+                    <i class="plus" aria-hidden="true"></i>
+                  </summary>
+                  <div class="more">
+                    {text && <p>{text}</p>}
+                    {core && (
+                      <ul>
+                        {core.map((topic) => (
+                          <li>{topic}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {deeper && deeper.length > 0 && (
+                      <>
+                        <p class="data deeper-label">Going deeper</p>
+                        <ul class="deeper">
+                          {deeper.map((topic) => (
+                            <li>{topic}</li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                  </div>
+                </details>
+              ))}
+            </>
+          ))}
+        </div>
+      ))}
+    </div>
+  </section>
 </BaseLayout>
 
-<style>
-  .part {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
-    gap: var(--space-8) var(--space-16);
-    margin-top: var(--space-section);
-    padding-top: var(--space-8);
-    border-top: 1px solid var(--color-rule);
-    scroll-margin-top: calc(var(--header-height) + var(--space-6));
-  }
+<script>
+  /**
+   * Shows one track at a time and keeps the semester line on what is open:
+   * the open week's span, or the picked track's lane when none is open.
+   */
+  function start(): void {
+    const figure = document.querySelector<HTMLElement>('.dock [data-semester]');
+    const segs = [...document.querySelectorAll<HTMLAnchorElement>('.seg')];
+    const ink = document.querySelector<HTMLElement>('.segs .ink');
+    const panes = [...document.querySelectorAll<HTMLElement>('.pane')];
+    if (!figure || !ink || segs.length === 0) return;
 
-  .part-head {
-    display: grid;
-    align-content: start;
-    gap: var(--space-3);
-  }
+    const settle = () => {
+      const pane = panes.find((candidate) => !candidate.hidden);
+      const open = pane?.querySelector<HTMLElement>('.week[open]');
+      if (open) {
+        figure.dataset.restA = open.dataset.a;
+        figure.dataset.restB = open.dataset.b;
+      } else {
+        delete figure.dataset.restA;
+        delete figure.dataset.restB;
+      }
+      figure.dataset.restK = pane?.dataset.track;
+      figure.dispatchEvent(new Event('semester:rest'));
+    };
 
-  @media (width >= 56rem) {
-    .part-head {
-      position: sticky;
-      top: calc(var(--header-height) + var(--space-8));
+    const moveInk = (seg: HTMLElement) => {
+      ink.style.transform = `translateX(${seg.offsetLeft}px) scaleX(${seg.offsetWidth})`;
+    };
+
+    const pick = (id: string) => {
+      for (const seg of segs) {
+        const on = seg.dataset.k === id;
+        seg.setAttribute('aria-selected', String(on));
+        if (on) moveInk(seg);
+      }
+      for (const pane of panes) {
+        if (pane.id === id) pane.removeAttribute('hidden');
+        else pane.setAttribute('hidden', 'until-found');
+      }
+      settle();
+    };
+
+    for (const seg of segs) {
+      seg.addEventListener('click', (event) => {
+        event.preventDefault();
+        const id = seg.dataset.k ?? '';
+        pick(id);
+        history.replaceState(history.state, '', `#${id}`);
+      });
     }
+
+    // Find-in-page or a link into a hidden track switches to it.
+    for (const pane of panes) {
+      pane.addEventListener('beforematch', () => pick(pane.id));
+    }
+
+    // One week open at a time; the line follows what is open.
+    for (const week of document.querySelectorAll<HTMLDetailsElement>('.week')) {
+      week.addEventListener('toggle', () => {
+        if (week.open) {
+          for (const other of week.parentElement!.querySelectorAll<HTMLDetailsElement>(
+            '.week[open]',
+          )) {
+            if (other !== week) other.open = false;
+          }
+        }
+        settle();
+      });
+    }
+
+    const fromHash = panes.find((pane) => `#${pane.id}` === location.hash);
+    pick(fromHash?.id ?? panes[0]!.id);
+    new ResizeObserver(() => {
+      const on = segs.find(
+        (seg) => seg.getAttribute('aria-selected') === 'true',
+      );
+      if (on) moveInk(on);
+    }).observe(ink.parentElement!);
   }
 
-  .part-title {
-    font-size: var(--text-xl);
-    transition: color var(--duration-base) var(--ease-out);
+  document.addEventListener('astro:page-load', start);
+</script>
+
+<style>
+  /* The line and its control ride under the header while the weeks scroll. */
+  .dock {
+    position: sticky;
+    top: var(--header-height);
+    z-index: 5;
+    padding-top: var(--space-2);
+    background: var(--color-bg);
   }
 
-  /* Arriving from a link to a part: its title answers in Cardinal. */
-  .part:target .part-title {
-    color: var(--color-brand);
+  .dock::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    height: var(--space-6);
+    background: linear-gradient(var(--color-bg), transparent);
+    pointer-events: none;
   }
 
-  .part-promise {
-    color: var(--color-text-muted);
-    font-size: var(--text-lg);
-    line-height: 1.4;
+  .dock :global(.semester) {
+    margin: var(--space-6) 0 var(--space-2);
   }
 
-  .part-body {
-    display: grid;
-    gap: var(--space-12);
-    max-width: var(--prose-max);
-  }
-
-  .part-detail {
-    font-size: var(--text-lg);
-    line-height: 1.55;
-  }
-
-  .modules {
-    display: grid;
-    gap: var(--space-12);
-  }
-
-  .module-title {
+  .segs {
+    position: relative;
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-1) var(--space-3);
-    margin-bottom: var(--space-4);
-    font-size: var(--text-base);
+    gap: 1.75rem;
+    border-bottom: 1px solid var(--color-rule);
+    font-size: var(--text-xs);
   }
 
-  .rows {
-    display: grid;
-  }
-
-  .row {
-    display: grid;
-    grid-template-columns: 5.5rem minmax(0, 1fr);
-    gap: var(--space-4);
-    padding-block: var(--space-4);
-    border-top: 1px solid var(--color-rule);
-  }
-
-  .row .data {
-    padding-top: 0.15em;
-  }
-
-  .row-title {
-    font-weight: var(--weight-medium);
-  }
-
-  .row-text {
-    margin-top: var(--space-1);
-    color: var(--color-text-muted);
-    font-size: var(--text-sm);
-  }
-
-  .row-deeper {
-    margin-top: var(--space-1);
-    color: var(--color-text-subtle);
-    font-size: var(--text-sm);
-  }
-
-  .shipped {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-4);
-  }
-
-  .shipped-title {
-    font-size: var(--text-base);
-  }
-
-  .shipped-list {
-    display: grid;
-    gap: var(--space-2);
-    width: 100%;
-  }
-
-  .shipped-link {
+  .seg {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    padding-block: var(--space-3);
-    border-bottom: 1px solid var(--color-rule);
+    gap: var(--space-2);
+    padding: 0.625rem 0 0.75rem;
+    color: var(--color-text-subtle);
+    transition: color var(--duration-fast) var(--ease);
+  }
+
+  .seg:hover,
+  .seg[aria-selected='true'] {
     color: var(--color-text);
-    font-size: var(--text-lg);
+  }
+
+  .seg .data {
+    font-size: 0.65625rem;
+  }
+
+  .swatch {
+    width: 14px;
+    height: 2px;
+    background: var(--lane-curriculum);
+  }
+
+  .swatch.lane-company-overview {
+    background: var(--lane-company-overview);
+  }
+
+  .swatch.lane-capstone {
+    background: var(--lane-capstone);
+  }
+
+  /* One ink line under the picked track, moved and sized on the compositor. */
+  .ink {
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    background: var(--color-text);
+    transform-origin: 0 0;
+    transition: transform var(--duration-base) var(--ease);
+  }
+
+  .panes {
+    padding-top: 2.25rem;
+  }
+
+  /* A link to a track lands below the pinned line, not under it. */
+  .pane {
+    scroll-margin-top: calc(var(--header-height) + 11rem);
+  }
+
+  .pane:not([hidden]) {
+    animation: settle 520ms var(--ease) backwards;
+  }
+
+  .promise {
+    font-family: var(--font-serif);
+    font-size: var(--text-promise);
+    font-weight: var(--weight-regular);
+    letter-spacing: -0.015em;
+    line-height: 1.05;
+  }
+
+  .pane .intro {
+    margin-block: var(--space-4) 1.75rem;
+  }
+
+  .module {
+    display: flex;
+    align-items: baseline;
+    gap: 0.875rem;
+    margin: 1.625rem 0 var(--space-1);
+    color: var(--color-text-subtle);
+    font-size: var(--text-xs);
+  }
+
+  .intro + .module {
+    margin-top: 0;
+  }
+
+  .week summary {
+    display: grid;
+    grid-template-columns: var(--row-label) minmax(0, 1fr) auto 11px;
+    align-items: baseline;
+    gap: var(--space-4);
+    padding-block: 0.6875rem;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .week summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .week b {
+    font-size: 0.96875rem;
     font-weight: var(--weight-medium);
-    letter-spacing: var(--tracking-heading);
-    text-decoration: none;
+    transition: color var(--duration-fast) var(--ease);
   }
 
-  .shipped-link:is(:hover, :focus-visible) {
-    color: var(--color-brand);
-  }
-
-  @media (width < 56rem) {
-    .part {
-      grid-template-columns: minmax(0, 1fr);
+  /* Pointing at one week quiets the others' titles. */
+  @media (hover: hover) {
+    .pane:has(.week summary:hover) .week:not(:hover) b {
+      color: var(--color-text-subtle);
     }
   }
 
-  @media (width < 32rem) {
-    .row {
-      grid-template-columns: minmax(0, 1fr);
-      gap: var(--space-1);
+  .tag.capstone {
+    color: var(--color-brand);
+  }
+
+  /* A plus that turns into a minus as the week opens. */
+  .plus {
+    position: relative;
+    grid-row: 1;
+    grid-column: 4;
+    align-self: center;
+    width: 11px;
+    height: 11px;
+  }
+
+  .plus::before,
+  .plus::after {
+    content: '';
+    position: absolute;
+    top: 5px;
+    left: 0;
+    width: 11px;
+    height: 1px;
+    background: var(--color-text-subtle);
+    transition: transform var(--duration-base) var(--ease);
+  }
+
+  .plus::after {
+    transform: rotate(90deg);
+  }
+
+  .week[open] .plus::after {
+    transform: none;
+  }
+
+  .week::details-content {
+    block-size: 0;
+    overflow: hidden;
+    transition:
+      block-size var(--duration-base) var(--ease),
+      content-visibility var(--duration-base) allow-discrete;
+  }
+
+  .week[open]::details-content {
+    block-size: auto;
+  }
+
+  .more {
+    display: grid;
+    gap: var(--space-2);
+    max-width: 46rem;
+    padding: 2px 0 1.125rem calc(var(--row-label) + var(--space-4));
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: 1.65;
+  }
+
+  .more ul {
+    margin: 0;
+    padding-left: var(--space-4);
+  }
+
+  .deeper-label {
+    margin-top: var(--space-2);
+  }
+
+  .deeper {
+    color: var(--color-text-subtle);
+  }
+
+  @media (width < 45rem) {
+    .segs {
+      gap: var(--space-4);
+      font-size: 0.75rem;
+    }
+
+    .seg .data,
+    .swatch {
+      display: none;
+    }
+
+    .week summary {
+      grid-template-columns: 2.5rem minmax(0, 1fr) 11px;
+      gap: 2px var(--space-4);
+    }
+
+    .week b {
+      font-size: 0.90625rem;
+    }
+
+    .week .tag {
+      grid-row: 2;
+      grid-column: 2;
+    }
+
+    .plus {
+      grid-column: 3;
+    }
+
+    .more {
+      padding-left: calc(2.5rem + var(--space-4));
+      font-size: 0.84375rem;
+    }
+
+    .module {
+      flex-direction: column;
+      gap: 2px;
     }
   }
 </style>

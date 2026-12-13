@@ -17,8 +17,8 @@ export {
   siteSchema,
   termSchema,
 } from './schemas.ts';
-export { buildLanes } from './lanes.ts';
-export type { Segment } from './lanes.ts';
+export { moduleSpans, stepSpans } from './semester.ts';
+export type { Span } from './semester.ts';
 export { formatRuns, placeInLanes, toRuns } from './tenure.ts';
 export {
   buildingName,

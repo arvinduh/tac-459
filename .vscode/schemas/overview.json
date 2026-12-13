@@ -4,7 +4,7 @@
   "properties": {
     "headline": {
       "type": "string",
-      "description": "The promise that opens the home page."
+      "description": "The promise that opens the home page. Wrap its closing words in *asterisks* to set them in italic."
     },
     "blurb": {
       "type": "string",
@@ -54,11 +54,7 @@
           },
           "summary": {
             "type": "string",
-            "description": "Short form for cards and search."
-          },
-          "detail": {
-            "type": "string",
-            "description": "Long form, opening its section."
+            "description": "A short paragraph opening the part on the Course page."
           },
           "steps": {
             "default": [],
@@ -70,6 +66,31 @@
                   "type": "string"
                 },
                 "text": {
+                  "type": "string"
+                },
+                "weeks": {
+                  "description": "When the step runs. Leave out when the part has one step per week.",
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "to": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "from",
+                    "to"
+                  ],
+                  "additionalProperties": false
+                },
+                "tag": {
+                  "description": "A short mark beside the step, e.g. 'Demo day'.",
                   "type": "string"
                 }
               },
@@ -86,8 +107,35 @@
           "title",
           "promise",
           "weeks",
-          "summary",
-          "detail"
+          "summary"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "milestones": {
+      "default": [],
+      "description": "Dots on the semester line, also listed on the home page.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "week": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "title": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string",
+            "description": "One short line under the milestone."
+          }
+        },
+        "required": [
+          "week",
+          "title",
+          "note"
         ],
         "additionalProperties": false
       }

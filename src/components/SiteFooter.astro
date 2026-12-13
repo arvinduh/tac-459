@@ -13,8 +13,9 @@ const { courseCode, title } = Astro.props;
 
 <footer class="page-width site-footer">
   <p class="footer-line">
-    <span class="footer-code">{courseCode}</span>
-    <span>{title}</span>
+    <span>
+      {courseCode} · {title}
+    </span>
     <a href="https://viterbischool.usc.edu/">
       USC Viterbi School of Engineering
     </a>
@@ -26,26 +27,19 @@ const { courseCode, title } = Astro.props;
     margin-top: var(--space-section);
   }
 
-  /* The rule sits inside the gutters so it lines up with the content. */
   .footer-line {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-1) var(--space-6);
-    padding-block: var(--space-6) var(--space-8);
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-6);
+    padding-block: var(--space-6) var(--space-16);
     border-top: 1px solid var(--color-rule);
     color: var(--color-text-subtle);
-    font-size: var(--text-sm);
-  }
-
-  .footer-code {
-    color: var(--color-brand);
-    font: var(--weight-semibold) var(--text-xs) / 1.6 var(--font-mono);
-    letter-spacing: 0.04em;
+    font-size: var(--text-xs);
   }
 
   .footer-line a {
-    color: inherit;
+    transition: color var(--duration-fast) var(--ease);
   }
 
   .footer-line a:hover {

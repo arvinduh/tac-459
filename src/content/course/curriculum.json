@@ -111,7 +111,8 @@
           ]
         },
         {
-          "title": "Text Classification and Machine Translation + Midterm Exam",
+          "title": "Text Classification and Machine Translation",
+          "tag": "Midterm",
           "core": [
             "Text Classification and Machine Translation",
             "Fundamentals of Text Classification",
@@ -220,7 +221,8 @@
           ]
         },
         {
-          "title": "Course Review, Future Trends, and Project Presentations + Final Exam",
+          "title": "Course Review, Future Trends, and Project Presentations",
+          "tag": "Final exam",
           "core": [
             "Recap of Key NLP and Generative AI Concepts",
             "Resources for Advanced Learning",

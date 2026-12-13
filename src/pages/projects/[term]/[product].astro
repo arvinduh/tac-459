@@ -38,7 +38,7 @@ const [cover, ...rest] = images;
   <article class="project">
     <header class="page-width project-header">
       <BackLink path="/projects/" label="Projects" />
-      <h1 class="project-title">{title}</h1>
+      <h1 class="title project-title">{title}</h1>
       <p class="data">{termLabel(term)}</p>
       <p class="project-lede">{summary}</p>
     </header>
@@ -102,11 +102,11 @@ const [cover, ...rest] = images;
   .project-header {
     display: grid;
     gap: var(--space-4);
-    padding-top: var(--space-12);
+    padding-top: clamp(4rem, 2rem + 8vh, 9rem);
   }
 
   .project-header > * {
-    animation: rise var(--duration-slow) var(--ease-out) both;
+    animation: settle 560ms var(--ease) backwards;
   }
 
   .project-header :global(.back-link) {
@@ -114,10 +114,9 @@ const [cover, ...rest] = images;
   }
 
   .project-title {
-    max-width: 20ch;
-    font-size: var(--text-title);
-    line-height: 1.05;
-    letter-spacing: var(--tracking-display);
+    max-width: 16em;
+    font-size: clamp(2.5rem, 1.8rem + 3vw, 4.5rem);
+    text-wrap: balance;
   }
 
   .project-lede {
@@ -127,10 +126,12 @@ const [cover, ...rest] = images;
     line-height: 1.55;
   }
 
+  /* Slides sit on one shared mat, as in the projects sheet. */
   .shot {
     width: 100%;
+    padding: var(--space-2);
     border-radius: var(--radius);
-    box-shadow: 0 0 0 1px var(--color-rule);
+    background: rgb(31 31 29 / 0.06);
   }
 
   .prose {

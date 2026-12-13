@@ -7,12 +7,13 @@
  * description, canonical URL, social card, breadcrumbs and any JSON-LD the
  * page passes in.
  */
-import '@fontsource-variable/geist';
-import '@fontsource-variable/geist-mono';
+import '@fontsource-variable/crimson-pro/wght.css';
+import '@fontsource-variable/crimson-pro/wght-italic.css';
+import '@fontsource-variable/inter/wght.css';
+import '@fontsource-variable/jetbrains-mono/wght.css';
 import '@tac/interact/interact.css';
 import '../styles/tokens.css';
 import '../styles/base.css';
-import '../styles/cards.css';
 import type { TransitionAnimationPair } from 'astro';
 import { getImage } from 'astro:assets';
 import { ClientRouter } from 'astro:transitions';
@@ -80,10 +81,10 @@ const swap: TransitionAnimationPair = {
     fillMode: 'both',
   },
   new: {
-    name: 'rise',
+    name: 'settle',
     duration: 'var(--duration-base)',
     delay: 'var(--duration-fast)',
-    easing: 'var(--ease-out)',
+    easing: 'var(--ease)',
     fillMode: 'both',
   },
 };
@@ -136,9 +137,8 @@ const fullTitle = title ? `${title} · ${courseCode}` : site.homeTitle;
     </main>
     <SiteFooter courseCode={courseCode} title={courseTitle} />
     <script>
-      import { startCards, startHints } from '@tac/interact';
+      import { startHints } from '@tac/interact';
 
-      startCards();
       startHints();
 
       // A page transition is cancelled when the window resizes mid-way, as a

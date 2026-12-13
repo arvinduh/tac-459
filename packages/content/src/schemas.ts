@@ -39,6 +39,12 @@ export function siteSchema<T extends z.ZodType>(term: T) {
       .describe("The home page's tab and search-result title."),
     description: z.string().max(160).describe('The search-result snippet.'),
     currentTerm: term.describe('The term the site shows, e.g. fall-2026.'),
+    facts: z
+      .array(z.string())
+      .default([])
+      .describe(
+        "Short facts after the class times on the home page, e.g. '4 units'.",
+      ),
     buildings: z
       .record(z.string(), z.string())
       .default({})
@@ -51,7 +57,11 @@ export function siteSchema<T extends z.ZodType>(term: T) {
 
 /** The course pitch and its parts: course/overview.json. */
 export const overviewSchema = z.strictObject({
-  headline: z.string().describe('The promise that opens the home page.'),
+  headline: z
+    .string()
+    .describe(
+      'The promise that opens the home page. Wrap its closing words in *asterisks* to set them in italic.',
+    ),
   blurb: z.string().describe('A short paragraph under the headline.'),
   parts: z
     .array(
@@ -62,14 +72,39 @@ export const overviewSchema = z.strictObject({
         title: z.string(),
         promise: z.string().describe('The part as one short promise.'),
         weeks,
-        summary: z.string().describe('Short form for cards and search.'),
-        detail: z.string().describe('Long form, opening its section.'),
+        summary: z
+          .string()
+          .describe('A short paragraph opening the part on the Course page.'),
         steps: z
-          .array(z.strictObject({ title: z.string(), text: z.string() }))
+          .array(
+            z.strictObject({
+              title: z.string(),
+              text: z.string(),
+              weeks: weeks
+                .optional()
+                .describe(
+                  'When the step runs. Leave out when the part has one step per week.',
+                ),
+              tag: z
+                .string()
+                .optional()
+                .describe("A short mark beside the step, e.g. 'Demo day'."),
+            }),
+          )
           .default([]),
       }),
     )
     .min(1),
+  milestones: z
+    .array(
+      z.strictObject({
+        week: z.int().min(1),
+        title: z.string(),
+        note: z.string().describe('One short line under the milestone.'),
+      }),
+    )
+    .default([])
+    .describe('Dots on the semester line, also listed on the home page.'),
 });
 
 /** Weekly topics grouped by module: course/curriculum.json. */
@@ -80,6 +115,10 @@ export const curriculumSchema = z.strictObject({
       weeks: z.array(
         z.strictObject({
           title: z.string(),
+          tag: z
+            .string()
+            .optional()
+            .describe("A short mark beside the week, e.g. 'Midterm'."),
           core: z.array(z.string()).min(1),
           deeper: z.array(z.string()).default([]),
         }),

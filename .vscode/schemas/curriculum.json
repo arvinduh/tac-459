@@ -18,6 +18,10 @@
                 "title": {
                   "type": "string"
                 },
+                "tag": {
+                  "description": "A short mark beside the week, e.g. 'Midterm'.",
+                  "type": "string"
+                },
                 "core": {
                   "minItems": 1,
                   "type": "array",

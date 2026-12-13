@@ -1,140 +1,89 @@
 # Design system
 
 The site sells a course to prospective students, so it should read like a calm,
-confident editorial page. Every visual choice below has one job; if a new
-element does not fit a role here, change this file first, then the code.
+confident page on paper. Every visual choice below has one job; if a new element
+does not fit a role here, change this file first, then the code.
 
 All raw values live in `src/styles/tokens.css`. Components use the semantic
 tokens (`--color-brand`, `--text-lg`, …), never hex codes or pixel sizes.
 
+## Principles
+
+- **Flat.** No boxes, panels, cards or shadows. Content sits on the paper, and
+  spacing separates rows; a hairline sits only under a section head.
+- **One picture.** The semester line is the site's only figure, and it is real
+  course information. Anything that has weeks lights them on it.
+- **Most important first.** Home tells the story, each page goes one level
+  deeper, and a week shows only its title until opened.
+- **One way to do each thing.** One control switches tracks, one tap opens a
+  week, one click opens a product.
+
 ## Color
 
-Warm ink on paper carries the content. USC Cardinal and Gold carry the identity
-in a few deliberate places, so they stay meaningful.
+| Color                 | Role                                                       |
+| --------------------- | ---------------------------------------------------------- |
+| Ink `#1f1f1d`         | Text, the lectures lane, focus rings                       |
+| Paper `#f6f5f1`       | Every page background                                      |
+| Muted `#575550`       | Prose under a title                                        |
+| Subtle `#726e67`      | Data and quiet links (4.6:1 on paper, the floor for text)  |
+| Lane grey `#7f7b72`   | The company overview lane                                  |
+| Cardinal `#900`       | The capstone lane, its data, the demo day dot, link hovers |
+| Hairline (ink at 16%) | Section heads, the semester rail                           |
 
-| Color           | Role                                                                                  | Never                       |
-| --------------- | ------------------------------------------------------------------------------------- | --------------------------- |
-| Ink on paper    | All reading text, in three strengths: text, muted, subtle                             |                             |
-| Cardinal `#900` | Brand and action: header line, wordmark, links, and whatever is hovered, open or here | Page or section backgrounds |
-| Gold `#fc0`     | The capstone's lane and selection                                                     | Text (1.5:1 on paper)       |
-
-Cardinal means "you can act on this, or you are on it": a semester bar turns
-Cardinal when hovered or open, a product name when pointed at. Every page is
-paper; there are no colored bands. Large fields of Cardinal or Gold read as
-loud, so neither fills more than a thin bar.
-
-Contrast on paper: text 16.8:1, muted 6.4:1, subtle 4.6:1 (the floor for any
-text), Cardinal 8.5:1.
+Cardinal is the one USC color and the one accent. It never fills more than a
+thin line or a dot.
 
 ## Type
 
-Two families, each with a meaning. A third would need a role neither covers.
+| Family         | Means           | Used for                                            |
+| -------------- | --------------- | --------------------------------------------------- |
+| Crimson Pro    | A title         | Page titles, track promises, sheet and card names   |
+| Inter          | The voice       | Everything people read                              |
+| JetBrains Mono | Data to look up | Weeks, terms, roles, tags; uppercase, `.data` class |
 
-| Family     | Means           | Used for                                                                  |
-| ---------- | --------------- | ------------------------------------------------------------------------- |
-| Geist      | The voice       | Everything people read: headings, prose, labels, names                    |
-| Geist Mono | Data to look up | Course code, numerals, week and term labels, times and places, menu notes |
-
-Mono never carries a sentence. In markup, data text takes the `data` class
-(subtle) or `numeral` (for things that mark order).
-
-A serif was tried and dropped: on this site it had no job Geist did not already
-do. It earns a place only for a new role, such as quoting students.
-
-**Weights.** 600 for headings and names, the things that title a block or open a
-page. 500 for labels and links that lead onward. 400 for everything else. Bold
-inside prose (`strong`) is 600. Nothing uses 700.
-
-**Italic.** Not used. Emphasis comes from weight, and Geist's italic is not
-loaded.
-
-**Sizes.** One scale in `tokens.css`, largest first:
-
-| Token            | Used for                                |
-| ---------------- | --------------------------------------- |
-| `--text-display` | The home headline only                  |
-| `--text-title`   | Every other page's title (its one `h1`) |
-| `--text-xl`      | Section headings (`h2`)                 |
-| `--text-lg`      | Item titles (`h3`), names, ledes        |
-| `--text-base`    | Body text                               |
-| `--text-sm`      | Secondary text                          |
-| `--text-xs`      | Data (mono)                             |
-
-**Headings.** One `h1` per page. Each section opens with an `h2` at `--text-xl`,
-directly above its content. Items inside a section are `h3`. Large type gets
-tighter tracking (`--tracking-display`, `--tracking-heading`).
-
-## Calls to action
-
-There are no buttons. Every link that leads onward is a Cardinal `arrow-link`:
-on hover an underline draws in from the left and the arrow grows a shaft and
-slides forward.
+Crimson is set at 400 and italic marks only the home page's promise (the
+asterisked words of `headline` in `overview.json`). Inter uses 400 for reading
+and 500 for names and row titles; nothing heavier. Mono never carries a
+sentence.
 
 ## Layout
 
-One content width (`--content-max`), one gutter, and one left edge: a section is
-a hairline, its heading, then its content, so a heading always lines up with
-what it introduces. Nothing is centered.
+One content width, one gutter, one left edge. A section is a head (its name on
+the left, an onward link or a data label on the right) over one hairline, then
+rows: a data label, a name, a note. On phones the notes drop, so each section is
+a list of names that leads to the next page.
 
-The site has two levels of detail and no more: pages, and cards that open in
-place. A thing gets its own page only when it has more to say than a card holds
-(a person, a product); everything else opens where it is mentioned.
+- **Home:** the promise, the blurb and one line of facts; the semester with its
+  milestones; what you learn (modules); what students ship (recent products);
+  who teaches it.
+- **Course:** the semester line and a three-way control stay pinned under the
+  header. The control shows one track at a time; its weeks are titles that open
+  one at a time. Hidden tracks stay in the page as `until-found` text, so
+  find-in-page and search engines still reach them.
+- **Projects:** one line per product with term tabs. A row is a link to the
+  product's page; with script it opens a side sheet (a bottom sheet on phones),
+  words first and deck thumbnails last.
+- **Team:** the current team as portraits, then everyone who has taught, packed
+  into the fewest lanes per role on a term axis.
 
-**Home** fits on one screen: the headline, the blurb with the term's facts
-(linked to the USC Schedule of Classes, the map and Google Calendar), then the
-semester line, the page's only picture, whose bars open each part in place.
-Links to the Course and Projects pages sit under it; the people teaching follow.
-No decorative graphic and no student product: the course is the subject, and its
-real shape is the picture.
+Portraits and slides are muted (grayscale, or desaturated on a shared mat) until
+pointed at, so photos from different sources read as one set.
 
-**Course** opens on the semester line, generated from the course files: a column
-per week, a lane per part, a bar for every module and step, in the part's color
-(ink for the curriculum, light ink for the company overview, Gold for the
-capstone). Every bar opens its card. Each part follows as a section with a
-sticky heading, anchored by its id so `/course/#capstone` links straight to it;
-the capstone ends with three products past teams shipped.
+## Linking to the semester line
 
-**Projects** is a typographic index, newest term first: names set large, each a
-plain link. On wide screens a sticky frame beside the list shows the cover of
-whichever row the pointer or keyboard is on; phones show a small cover per row.
-
-The header is a solid bar that sticks to the top: inline links on wide screens,
-a full-screen sheet on phones. Nothing blurs; a blur costs a filter pass every
-scrolled frame and muddies the text behind it. The footer is one line naming the
-course and its school; the header alone carries navigation. Scrollbars are thin
-and quiet but never hidden: on a mouse-driven desktop they show where you are.
-Only a block that is wider than the phone, such as the staff timeline, scrolls
-sideways; the page itself never does.
-
-Portraits are grayscale in lists, so photos from different cameras read as one
-set, and fade to color on hover in step with the name's underline; on a person's
-own page they are in color. A person's page names their roles and terms in mono,
-since both are data drawn from the term files. Class photos and screenshots link
-to their full-size file, with a zoom cursor as the only cue.
-
-## Interactions
-
-Floating UI lives in `packages/interact`, so pages only mark triggers:
-
-- `data-card="<id>"` opens the page's `<template id="card-<id>">` as a card.
-  With a mouse it opens after a short pause and stays open while the pointer
-  moves onto it; focus opens it at once. On touch the first tap opens it as a
-  sheet from the bottom and a second tap follows the link.
-- `data-tip="<text>"` shows one short line on hover or focus. A hint repeats
-  what the page already says, so touch goes without.
-
-Both are single shared native popovers: top layer, light dismiss and Escape for
-free. Card contents use the global classes in `src/styles/cards.css`.
+`SemesterLine.astro` lights weeks for any element on the page that carries
+`data-a` and `data-b` (first and last week), and isolates a lane for one that
+carries only `data-k` (a part's id). A page sets what it shows at rest through
+the figure's `data-rest-a`, `data-rest-b` and `data-rest-k`, then dispatches
+`semester:rest` on it.
 
 ## Motion
 
-Short and quiet, and only opacity or transform, so it stays smooth on phones.
-Entrances spring (`--ease-spring`, a CSS `linear()` curve, over
-`--duration-enter`); exits are faster and plain (`--ease-exit`). Content rises
-in on load and between pages; rows marked `reveal` rise in as they scroll into
-view; timeline bars draw in from their first term. Nothing loops, so nothing
-runs while the page is still. Durations come from tokens, and reduced-motion
-settings collapse them all to an instant.
+One curve, `--ease` (`cubic-bezier(.22, 1, .36, 1)`), three durations (180, 320
+and 700 ms) and one clock (`--clock`, 0.9 s) on which the semester line draws:
+lanes grow and dots appear as one playhead passes their week. Only opacity and
+transform animate. Nothing loops. Reduced-motion settings collapse every
+duration to an instant.
 
-Scroll-driven rules use longhand properties: the CSS minifier folds `animation`
-and `animation-timeline` into one shorthand that browsers reject.
+Short hints (`data-tip`) come from `packages/interact`: one shared popover,
+shown on hover or focus, repeating what the page already says.

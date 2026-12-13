@@ -1,9 +1,8 @@
 /**
- * The site's in-place detail: hover cards, hints and the motion they share.
+ * The site's floating hints: one short line beside whatever is pointed at.
  *
- * Owns behavior and the floating shells; pages own what goes inside, as
- * build-time HTML. Browser-only and framework-free. Styles come from
+ * Owns behavior and the floating shell; pages only mark triggers with
+ * `data-tip`. Browser-only and framework-free. Styles come from
  * `@tac/interact/interact.css`, which reads the site's tokens.
  */
-export { startCards } from './cards.ts';
 export { startHints } from './hints.ts';
