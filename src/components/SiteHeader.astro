@@ -2,7 +2,8 @@
 /**
  * The top of every page: the wordmark, linking home, and the page links.
  * It sticks to the top of the window and holds still during page
- * transitions, so only the content below moves.
+ * transitions, so only the content below moves, and the current page's
+ * underline slides to the next one.
  *
  * Four short links fit on any phone, so there is no menu to open.
  */
@@ -36,6 +37,9 @@ const here = Astro.url.pathname;
               aria-current={isCurrentPath(here, path) ? 'page' : undefined}
             >
               {label}
+              {isCurrentPath(here, path) && (
+                <span class="nav-mark" transition:name="nav-mark" />
+              )}
             </a>
           </li>
         ))}
@@ -114,11 +118,20 @@ const here = Astro.url.pathname;
     color: var(--color-text);
   }
 
-  /* The current page: ink and a firm underline under the whole word. */
-  .nav a[aria-current] {
-    text-decoration: underline;
-    text-decoration-thickness: 1.5px;
-    text-underline-offset: 6px;
+  /*
+   * The current page: ink and a firm line under the whole word, which
+   * slides to the next page's link as the page changes.
+   */
+  .nav a {
+    position: relative;
+  }
+
+  .nav-mark {
+    position: absolute;
+    inset: auto 0 -7px;
+    height: 1.5px;
+    border-radius: 1px;
+    background: currentcolor;
   }
 
   @media (width < 45rem) {

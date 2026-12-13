@@ -28,6 +28,8 @@ import {
 import { href } from '../lib/paths';
 import { courseSchema } from '../lib/schema';
 import {
+  buildingName,
+  formatSession,
   formatTimes,
   googleCalendarUrl,
   mapUrl,
@@ -50,8 +52,17 @@ const curriculum = parts.find(({ id }) => id === 'curriculum');
 const spans = curriculum ? moduleSpans(modules, curriculum.weeks) : [];
 const lastWeek = Math.max(...parts.map(({ weeks }) => weeks.to));
 
-// The headline's closing words, marked with asterisks, set in italic.
-const [lead = '', promise = ''] = overview.headline.split(/\*(.+)\*/);
+// The headline in pieces: *italic* words, [Cardinal] words and plain text.
+const headline = overview.headline
+  .split(/(\*[^*]+\*|\[[^\]]+\])/)
+  .filter(Boolean)
+  .map((piece) =>
+    piece.startsWith('*')
+      ? { kind: 'em', text: piece.slice(1, -1) }
+      : piece.startsWith('[')
+        ? { kind: 'mark', text: piece.slice(1, -1) }
+        : { kind: 'plain', text: piece },
+  );
 
 const products = projectTerms.flatMap(({ projects, label }) =>
   projects.map((project) => ({ ...project, term: label })),
@@ -67,6 +78,19 @@ const firstYear = projectTerms.at(-1)?.id.split('-')[1];
 const pad = (week: number) => String(week).padStart(2, '0');
 const weeksLabel = ({ from, to }: Span) =>
   from === to ? `Week ${pad(from)}` : `Weeks ${pad(from)}–${pad(to)}`;
+
+// Dates and times for the fact previews: 'Aug 24', and 13:50 as 13.83.
+const day = (date: string) =>
+  new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+const hours = (clock: string) => {
+  const [hour = 0, minute = 0] = clock.split(':').map(Number);
+  return hour + minute / 60;
+};
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'] as const;
 
 const absolute = (path: string) => new URL(href(path), Astro.site).href;
 const calendar = await getClassCalendar(absolute('/'));
@@ -87,14 +111,27 @@ const course = courseSchema({
 <BaseLayout schema={[course]}>
   <header class="page-width hero">
     <h1 class="title hero-title settle">
-      {lead}
-      {promise && <em>{promise}</em>}
+      {headline.map(({ kind, text }) =>
+        kind === 'em' ? (
+          <em>{text}</em>
+        ) : kind === 'mark' ? (
+          <span class="mark">{text}</span>
+        ) : (
+          text
+        ),
+      )}
     </h1>
     <p class="lede settle" style="--i: 1">
       {overview.blurb}
     </p>
-    <p class="facts settle" style="--i: 2">
-      <a class="fact strong" href={scheduleUrl(term.id, site.courseCode)}>
+    <p class="facts settle" style="--i: 2" data-preview-edge>
+      <a
+        class="fact strong"
+        href={scheduleUrl(term.id, site.courseCode)}
+        target="_blank"
+        rel="noopener"
+        data-preview="preview-term"
+      >
         {term.label}
       </a>
       {term.meetings.map((meeting, index) => {
@@ -106,7 +143,9 @@ const course = courseSchema({
               <a
                 class="fact"
                 href={googleCalendarUrl(calendar.text, series)}
-                data-tip="Add the class to Google Calendar"
+                target="_blank"
+                rel="noopener"
+                data-preview={`preview-meeting-${index}`}
               >
                 {formatTimes(meeting)}
               </a>
@@ -114,7 +153,13 @@ const course = courseSchema({
               <span class="fact">{formatTimes(meeting)}</span>
             )}
             {map ? (
-              <a class="fact" href={map}>
+              <a
+                class="fact"
+                href={map}
+                target="_blank"
+                rel="noopener"
+                data-preview={`preview-room-${index}`}
+              >
                 {meeting.location}
               </a>
             ) : (
@@ -127,6 +172,72 @@ const course = courseSchema({
         <span class="fact">{fact}</span>
       ))}
     </p>
+    <template id="preview-term">
+      <div class="preview-page">
+        <span class="data">Schedule of Classes · {term.label}</span>
+        <b class="preview-title">{site.courseCode}</b>
+        <p class="preview-prose">{site.title}</p>
+        <dl class="preview-rows">
+          {term.classes && (
+            <>
+              <dt class="data">Classes</dt>
+              <dd>
+                {day(term.classes.start)} – {day(term.classes.end)}
+              </dd>
+            </>
+          )}
+          {term.meetings.map((meeting) => (
+            <>
+              <dt class="data">Meets</dt>
+              <dd>{formatSession(meeting)}</dd>
+            </>
+          ))}
+        </dl>
+      </div>
+      <p class="preview-meta">Opens USC's Schedule of Classes in a new tab</p>
+    </template>
+    {term.meetings.map((meeting, index) => (
+      <>
+        <template id={`preview-meeting-${index}`}>
+          <div class="preview-page">
+            <span class="data">Every week · {term.label}</span>
+            <b class="preview-title">{formatTimes(meeting)}</b>
+            <span class="preview-week" aria-hidden="true">
+              {WEEKDAYS.map((weekday) => (
+                <span>
+                  <span class="data">{weekday}</span>
+                  <i>
+                    {meeting.days.includes(weekday) && (
+                      <b
+                        style={`--from: ${hours(meeting.start)}; --to: ${hours(meeting.end)}`}
+                      />
+                    )}
+                  </i>
+                </span>
+              ))}
+            </span>
+          </div>
+          <p class="preview-meta">
+            Adds every class to Google Calendar in a new tab
+          </p>
+        </template>
+        <template id={`preview-room-${index}`}>
+          <div class="preview-page">
+            <span class="data">{meeting.location}</span>
+            <b class="preview-title">
+              {buildingName(meeting.location, site.buildings)}
+            </b>
+            <svg class="preview-map" viewBox="0 0 256 120" aria-hidden="true">
+              <path d="M0 34H256M0 86H256M58 0V120M150 0V120M214 0V120" />
+              <path class="minor" d="M0 60H150M104 0V120M182 34V120" />
+              <circle cx="128" cy="60" r="7" />
+              <circle class="halo" cx="128" cy="60" r="16" />
+            </svg>
+          </div>
+          <p class="preview-meta">Opens Google Maps in a new tab</p>
+        </template>
+      </>
+    ))}
   </header>
 
   <Section id="semester" label="The semester">
@@ -264,6 +375,10 @@ const course = courseSchema({
 <style>
   .hero {
     padding-top: clamp(5.5rem, 15vh, 9rem);
+  }
+
+  .hero-title .mark {
+    color: var(--color-brand);
   }
 
   .hero-title {

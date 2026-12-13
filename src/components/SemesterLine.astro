@@ -219,7 +219,9 @@ const latest = milestones.at(-1)?.week;
         for (const other of toggles) {
           other.setAttribute('aria-pressed', String(other === held));
         }
-        rest();
+        // Letting go under the pointer keeps the pointed weeks lit.
+        if (pointed) light(pointed);
+        else rest();
       });
     }
 

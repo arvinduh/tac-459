@@ -6,7 +6,7 @@
  * with their roles as term codes ('TA F24, S25–now').
  *
  * The two are linked: pointing at a person lights their bars on the
- * timeline, and pointing at a bar lights its person. On touch screens the
+ * timeline, and pointing at a bar lights its person's row. On touch screens the
  * person crossing the middle of the screen lights theirs instead, while
  * the timeline stays pinned beside the list. Instructors hold the leftmost
  * lanes. Both grow downward, so the history reads the same on a phone as
@@ -206,10 +206,19 @@ const description = `The ${term.label} instructors and teaching assistants of ${
     const history = document.querySelector<HTMLElement>('[data-history]');
     if (!history) return;
     const parts = [...history.querySelectorAll<HTMLElement>('[data-tenure]')];
+    const lists = [...history.querySelectorAll<HTMLElement>('[data-pill]')];
+    // Lights one person's bars and row, sliding their list's pill to the row.
     const light = (id: string | undefined) => {
       history.classList.toggle('lit', id !== undefined);
       for (const part of parts) {
         part.classList.toggle('on', part.dataset.tenure === id);
+      }
+      for (const list of lists) {
+        const row = list.querySelector<HTMLElement>(
+          `.person[data-tenure="${id}"]`,
+        );
+        if (row) row.dispatchEvent(new Event('pill:point'));
+        else list.dispatchEvent(new Event('pill:rest'));
       }
     };
     if (matchMedia('(hover: hover)').matches) {

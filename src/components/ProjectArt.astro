@@ -1,14 +1,15 @@
 ---
 /**
  * A featured product's drawing: the art.svg beside its project.json, a few
- * rounded blocks that move on a loop while the drawing is on screen.
+ * rounded blocks that settle into place once, the first time the drawing
+ * is on screen, and again whenever its card is pointed at.
  *
  * The drawings borrow usched's loading week: faint rounded tracks that
  * colored blocks slot into. Every drawing uses one vocabulary of classes,
  * styled here: `track` for the faint lanes, `hue-0` to `hue-2` for blocks,
- * `accent` for the one Cardinal block. Motion classes loop with a stagger
- * of `--d` steps of 90ms: `slot` drops a block into its track, `grow` fills
- * a bar from the left and `pulse` breathes a bar from its middle.
+ * `accent` for the one Cardinal block. Motion classes play in a stagger of
+ * `--d` steps of 90ms: `slot` drops a block into its track, `grow` fills a
+ * bar from the left and `pulse` raises a bar from its middle.
  */
 interface Props {
   /** The project's id, e.g. 'spring-2025/brieftube'. */
@@ -32,18 +33,31 @@ if (!svg) {
 <div class="art" data-art set:html={svg} />
 
 <script>
-  // Loop each drawing only while it is on screen, so idle pages stay idle.
+  // Each drawing plays once when it first comes into view, and replays when
+  // its card is pointed at; it never loops, so the page settles.
   document.addEventListener('astro:page-load', () => {
     const observer = new IntersectionObserver(
       (entries) => {
         for (const { isIntersecting, target } of entries) {
-          target.classList.toggle('play', isIntersecting);
+          if (!isIntersecting) continue;
+          target.classList.add('play');
+          observer.unobserve(target);
         }
       },
-      { threshold: 0.25 },
+      { threshold: 0.4 },
     );
-    for (const art of document.querySelectorAll('[data-art]')) {
+    for (const art of document.querySelectorAll<HTMLElement>('[data-art]')) {
       observer.observe(art);
+      art.parentElement?.addEventListener('pointerenter', (event) => {
+        if (event.pointerType === 'touch' || !art.classList.contains('play')) {
+          return;
+        }
+        for (const animation of art.getAnimations({ subtree: true })) {
+          if (animation.playState !== 'finished') continue;
+          animation.currentTime = 0;
+          animation.play();
+        }
+      });
     }
   });
 </script>
@@ -83,11 +97,11 @@ if (!svg) {
     fill: var(--color-brand);
   }
 
-  /* Motion: loops wait at their first frame until the drawing is seen. */
+  /* Motion: each block waits at its first frame until the drawing is seen. */
   .art :global(:is(.slot, .grow, .pulse)) {
     transform-box: fill-box;
-    animation: art-slot 2400ms var(--ease) calc(var(--d) * var(--step)) infinite
-      both paused;
+    animation: art-slot var(--duration-slow) var(--ease)
+      calc(var(--d) * var(--step)) both paused;
   }
 
   .art :global(.slot) {
@@ -102,8 +116,6 @@ if (!svg) {
   .art :global(.pulse) {
     transform-origin: center;
     animation-name: art-pulse;
-    animation-duration: 1400ms;
-    animation-timing-function: ease-in-out;
   }
 
   .art:global(.play) :global(:is(.slot, .grow, .pulse)) {
@@ -111,51 +123,23 @@ if (!svg) {
   }
 
   @keyframes art-slot {
-    0% {
+    from {
       opacity: 0;
-      transform: translateY(-8px) scale(0.9);
-    }
-
-    14%,
-    72% {
-      opacity: 1;
-      transform: none;
-    }
-
-    86%,
-    100% {
-      opacity: 0;
-      transform: translateY(6px) scale(0.96);
+      transform: translateY(-10px) scale(0.9);
     }
   }
 
   @keyframes art-grow {
-    0% {
+    from {
       opacity: 0;
       transform: scaleX(0.1);
-    }
-
-    18%,
-    72% {
-      opacity: 1;
-      transform: none;
-    }
-
-    86%,
-    100% {
-      opacity: 0;
-      transform: none;
     }
   }
 
   @keyframes art-pulse {
-    0%,
-    100% {
-      transform: scaleY(0.45);
-    }
-
-    50% {
-      transform: none;
+    from {
+      opacity: 0;
+      transform: scaleY(0.2);
     }
   }
 

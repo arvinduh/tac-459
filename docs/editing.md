@@ -121,9 +121,10 @@ product has no drawing. The classes a drawing can use are listed at the top of
 | Home headline and blurb; each part's promise, summary, weeks and steps; step tags; semester milestones | `course/overview.json`   |
 | Modules, weekly topics, deeper topics, exam tags                                                       | `course/curriculum.json` |
 
-In the headline, wrap the closing words in `*asterisks*` to set them in italic.
-A milestone's `week` places its dot on the semester line. A step's `weeks` say
-when it runs; leave them out when the part has one step per week.
+In the headline, wrap words in `*asterisks*` to set them in italic, or in
+`[brackets]` to set them in Cardinal; use the color for one short phrase at
+most. A milestone's `week` places its dot on the semester line. A step's `weeks`
+say when it runs; leave them out when the part has one step per week.
 
 ## Which format, and why
 

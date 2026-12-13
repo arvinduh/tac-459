@@ -95,7 +95,9 @@ const hasDetails = contacts.length > 0 || Boolean(person.body?.trim());
           <ul class="contact-list" aria-label="Contact">
             {contacts.map(({ label, url }) => (
               <li>
-                <a href={url}>{label}</a>
+                <a href={url} target="_blank" rel="noopener">
+                  {label}
+                </a>
               </li>
             ))}
           </ul>

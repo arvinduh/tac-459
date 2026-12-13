@@ -1,6 +1,13 @@
 ---
-/** A quiet link back to the page that lists this one, such as '← Team'. */
+/**
+ * A quiet link back, such as '← Team'.
+ *
+ * Without script it leads to the page that lists this one. With script,
+ * when the visitor arrived from another page of the site, it names that
+ * page and steps back in history instead, so the way back is the way in.
+ */
 import { href } from '../lib/paths';
+import { NAV_LINKS } from '../lib/nav';
 
 interface Props {
   path: string;
@@ -8,11 +15,38 @@ interface Props {
 }
 
 const { path, label } = Astro.props;
+const names = Object.fromEntries(
+  NAV_LINKS.map((link) => [href(link.path), link.label]),
+);
 ---
 
-<a class="back-link" href={href(path)}>
-  ← {label}
+<a class="back-link" href={href(path)} data-back={JSON.stringify(names)}>
+  ← <span data-back-label>{label}</span>
 </a>
+
+<script>
+  import { cameFrom } from '../lib/way-back';
+
+  document.addEventListener('astro:page-load', () => {
+    const link = document.querySelector<HTMLAnchorElement>('[data-back]');
+    const label = link?.querySelector('[data-back-label]');
+    const from = cameFrom.get(location.pathname);
+    if (!link || !label || !from || from.pathname === location.pathname) {
+      return;
+    }
+    const names = JSON.parse(link.dataset.back ?? '{}') as Record<
+      string,
+      string
+    >;
+    label.textContent = names[from.pathname] ?? 'Back';
+    link.href = from.href;
+    link.addEventListener('click', (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+      event.preventDefault();
+      history.back();
+    });
+  });
+</script>
 
 <style>
   .back-link {

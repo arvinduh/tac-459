@@ -31,18 +31,18 @@ tokens (`--color-brand`, `--text-lg`, …), never hex codes or pixel sizes.
 
 ## Color
 
-| Color                 | Role                                                       |
-| --------------------- | ---------------------------------------------------------- |
-| Ink `#1f1f1d`         | Text, the lectures lane, focus rings                       |
-| Paper `#f6f5f1`       | Every page background                                      |
-| Muted `#575550`       | Prose under a title                                        |
-| Subtle `#726e67`      | Data and quiet links (4.6:1 on paper, the floor for text)  |
-| Lane grey `#7f7b72`   | The company overview lane                                  |
-| Cardinal `#900`       | The capstone lane, its data, the demo day dot, link hovers |
-| Hairline (ink at 16%) | Section heads, the semester rail                           |
+| Color                 | Role                                                                            |
+| --------------------- | ------------------------------------------------------------------------------- |
+| Ink `#1f1f1d`         | Text, the lectures lane, focus rings                                            |
+| Paper `#f6f5f1`       | Every page background                                                           |
+| Muted `#575550`       | Prose under a title                                                             |
+| Subtle `#726e67`      | Data and quiet links (4.6:1 on paper, the floor for text)                       |
+| Lane grey `#7f7b72`   | The company overview lane                                                       |
+| Cardinal `#900`       | The capstone lane, its data, the demo day dot, link hovers, one headline phrase |
+| Hairline (ink at 16%) | Section heads, the semester rail                                                |
 
 Cardinal is the one USC color and the one accent. It never fills more than a
-thin line or a dot.
+thin line or a dot, apart from one short phrase of the home headline.
 
 ## Type
 
@@ -65,7 +65,9 @@ rows: a data label, a name, a note. On phones the notes drop, so each section is
 a list of names that leads to the next page.
 
 The header links Home, Course, Projects and Team, and underlines the current
-page.
+page; the line slides to the next link as the page changes. Links that leave the
+site open in a new tab, and every fact in the home hero that links out previews
+where it goes (the course listing, the week's classes, the room).
 
 - **Home:** the promise, the blurb and one line of facts; the semester with its
   milestones; what you learn (modules); what students ship (recent products);
@@ -95,8 +97,9 @@ page.
 
 Home shows at most three featured products, each with a drawing (`art.svg`
 beside its `project.json`) in the language of usched's loading week: faint
-rounded tracks that colored blocks slot into, one block in Cardinal, looping
-while on screen. Each is one bold motif that reads from across a room.
+rounded tracks that colored blocks slot into, one block in Cardinal, settling
+into place once when first seen and again when the card is pointed at, never
+looping. Each is one bold motif that reads from across a room.
 `ProjectArt.astro` lists the classes a drawing may use.
 
 Portraits and slides are muted (grayscale, or desaturated on a shared mat) until
@@ -120,5 +123,6 @@ lanes grow and dots appear as one playhead passes their week. Only opacity and
 transform animate. Nothing loops. Reduced-motion settings collapse every
 duration to an instant.
 
-Short hints (`data-tip`) come from `packages/interact`: one shared popover,
-shown on hover or focus, repeating what the page already says.
+Disclosures, such as the Course page's weeks, slide open and shut on the same
+curve in every browser. A click never fights a hover: pressing a row under the
+pointer only deepens its pill, and letting go leaves what is pointed at lit.

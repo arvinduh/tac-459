@@ -60,7 +60,7 @@ export const overviewSchema = z.strictObject({
   headline: z
     .string()
     .describe(
-      'The promise that opens the home page. Wrap its closing words in *asterisks* to set them in italic.',
+      'The promise that opens the home page. Wrap words in *asterisks* to set them in italic, or in [brackets] to set them in Cardinal.',
     ),
   blurb: z.string().describe('A short paragraph under the headline.'),
   parts: z

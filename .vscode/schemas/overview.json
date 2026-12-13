@@ -4,7 +4,7 @@
   "properties": {
     "headline": {
       "type": "string",
-      "description": "The promise that opens the home page. Wrap its closing words in *asterisks* to set them in italic."
+      "description": "The promise that opens the home page. Wrap words in *asterisks* to set them in italic, or in [brackets] to set them in Cardinal."
     },
     "blurb": {
       "type": "string",
