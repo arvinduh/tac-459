@@ -6,10 +6,16 @@
  *
  * It draws itself once, on one shared playhead, when it scrolls into view.
  * Anything on the page that carries `data-a` and `data-b` (its first and
- * last week) lights those weeks on the line while pointed at; anything that
- * carries only `data-k` (a part's id) isolates that part's lane. A page can
- * set what the line shows at rest through the figure's `data-rest-a`,
- * `data-rest-b` and `data-rest-k`, then dispatch `semester:rest` on it.
+ * last week) lights those weeks on the line while a mouse points at it;
+ * anything that carries only `data-k` (a part's id) isolates that part's
+ * lane. A button among them that carries `aria-pressed` holds its light
+ * when clicked or tapped, until clicked again, which is how touch screens
+ * reach the same view. Scrolling under a still pointer lights nothing, so
+ * the line never flickers while a page scrolls.
+ *
+ * A page can set what the line shows at rest through the figure's
+ * `data-rest-a`, `data-rest-b` and `data-rest-k`, then dispatch
+ * `semester:rest` on it.
  */
 interface Props {
   parts: Array<{
@@ -86,15 +92,41 @@ const latest = milestones.at(-1)?.week;
 {key && (
   <ul class="plain-list key">
     {parts.map(({ id, title }) => (
-      <li class={`lane-${id}`} data-k={id}>
-        {title}
+      <li>
+        <button
+          type="button"
+          class={`lane-${id}`}
+          data-k={id}
+          aria-pressed="false"
+        >
+          {title}
+        </button>
       </li>
     ))}
   </ul>
 )}
 
 <script>
-  /** Lights a span of weeks, or isolates one lane, on the page's line. */
+  // Marks the page while it scrolls, so hover styles hold still meanwhile.
+  let settle = 0;
+  addEventListener(
+    'scroll',
+    () => {
+      document.documentElement.classList.add('scrolling');
+      clearTimeout(settle);
+      settle = window.setTimeout(
+        () => document.documentElement.classList.remove('scrolling'),
+        160,
+      );
+    },
+    { passive: true },
+  );
+
+  // The last place a real pointer moved; scrolling replays it unmoved.
+  let lastX = Number.NaN;
+  let lastY = Number.NaN;
+
+  /** Wires one figure to the items on its page that carry weeks or a lane. */
   function start(figure: HTMLElement): void {
     const band = figure.querySelector<HTMLElement>('.band')!;
     const lanes = [...figure.querySelectorAll<HTMLElement>('.lane')];
@@ -105,28 +137,56 @@ const latest = milestones.at(-1)?.week;
       const span = a !== undefined && b !== undefined;
       figure.classList.toggle('lit', span || k !== undefined);
       figure.classList.toggle('banded', span);
-      if (span) {
+      if (a !== undefined && b !== undefined) {
         band.style.setProperty('--a', String(a));
         band.style.setProperty('--n', String(b - a + 1));
       }
       for (const lane of lanes) {
-        const outside = span
-          ? Number(lane.dataset.b) < a || Number(lane.dataset.a) > b
-          : lane.dataset.k !== k;
+        const outside =
+          a !== undefined && b !== undefined
+            ? Number(lane.dataset.b) < a || Number(lane.dataset.a) > b
+            : lane.dataset.k !== k;
         lane.classList.toggle('off', outside);
       }
       for (const dot of dots) {
         const week = Number(dot.dataset.w);
-        const inside = span ? week >= a && week <= b : true;
+        const inside =
+          a !== undefined && b !== undefined ? week >= a && week <= b : true;
         dot.classList.toggle('off', !inside);
         dot.classList.toggle('hot', span && inside);
       }
       nums.forEach((num, index) =>
-        num.classList.toggle('in', span && index + 1 >= a && index + 1 <= b),
+        num.classList.toggle(
+          'in',
+          a !== undefined &&
+            b !== undefined &&
+            index + 1 >= a &&
+            index + 1 <= b,
+        ),
       );
     };
 
+    const items = [
+      ...document.querySelectorAll<HTMLElement>(
+        '[data-a][data-b]:not(.lane), [data-k]:not(.lane):not([data-a])',
+      ),
+    ].filter((item) => !item.closest('[data-semester]'));
+    const toggles = items.filter(
+      (item): item is HTMLButtonElement =>
+        item instanceof HTMLButtonElement && item.hasAttribute('aria-pressed'),
+    );
+    let held: HTMLElement | undefined;
+    let pointed: HTMLElement | undefined;
+
+    const light = (item: HTMLElement) => {
+      const { a, b, k } = item.dataset;
+      if (a && b) show(Number(a), Number(b));
+      else show(undefined, undefined, k);
+    };
+
+    /** Shows the held item, else whatever the page set as rest. */
     const rest = () => {
+      if (held) return light(held);
       const { restA, restB, restK } = figure.dataset;
       if (restA && restB) show(Number(restA), Number(restB), restK);
       else if (restK) show(undefined, undefined, restK);
@@ -136,16 +196,31 @@ const latest = milestones.at(-1)?.week;
     figure.addEventListener('semester:rest', rest);
     rest();
 
-    for (const item of document.querySelectorAll<HTMLElement>(
-      '[data-a][data-b]:not(.lane), [data-k]:not(.lane):not([data-a])',
-    )) {
-      if (item.closest('[data-semester]')) continue;
-      item.addEventListener('pointerenter', () => {
-        const { a, b, k } = item.dataset;
-        if (a && b) show(Number(a), Number(b));
-        else show(undefined, undefined, k);
+    for (const item of items) {
+      item.addEventListener('pointermove', (event) => {
+        if (event.pointerType === 'touch') return;
+        const moved = event.clientX !== lastX || event.clientY !== lastY;
+        lastX = event.clientX;
+        lastY = event.clientY;
+        if (!moved || pointed === item) return;
+        pointed = item;
+        light(item);
       });
-      item.addEventListener('pointerleave', rest);
+      item.addEventListener('pointerleave', () => {
+        if (pointed !== item) return;
+        pointed = undefined;
+        rest();
+      });
+    }
+
+    for (const toggle of toggles) {
+      toggle.addEventListener('click', () => {
+        held = held === toggle ? undefined : toggle;
+        for (const other of toggles) {
+          other.setAttribute('aria-pressed', String(other === held));
+        }
+        rest();
+      });
     }
 
     // Draw once, the first time most of the line is on screen.
@@ -349,19 +424,24 @@ const latest = milestones.at(-1)?.week;
     font-size: 0.78125rem;
   }
 
-  .key li {
+  /* Each lane's name: a toggle that holds its lane alone on the line. */
+  .key button {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    cursor: default;
+    padding-block: var(--space-1);
+    color: var(--color-text-subtle);
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
     transition: color var(--duration-fast) var(--ease);
   }
 
-  .key li:hover {
+  .key button:hover,
+  .key [aria-pressed='true'] {
     color: var(--color-text);
   }
 
-  .key li::before {
+  .key button::before {
     content: '';
     width: 16px;
     height: 2.5px;

@@ -1,0 +1,35 @@
+<svg viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="An agent visits three web pages, scores each source, and cites the two best in its answer">
+  <g class="pop" style="--d: 0">
+    <rect class="frame" x="16" y="112" width="84" height="28" rx="14" />
+    <text class="t" x="30" y="130">query</text>
+  </g>
+  <path class="draw faint" style="--d: 1" pathLength="1" d="M100 126C130 126 130 52 158 52" />
+  <path class="draw faint" style="--d: 2" pathLength="1" d="M100 126H158" />
+  <path class="draw faint" style="--d: 3" pathLength="1" d="M100 126C130 126 130 200 158 200" />
+  <g class="pop" style="--d: 2">
+    <rect class="frame" x="158" y="26" width="104" height="52" rx="3" />
+    <path class="hair" d="M158 38H262" /><circle cx="165" cy="32" r="1.6" /><circle cx="171" cy="32" r="1.6" />
+    <path class="hair" d="M168 50H240M168 58H226M168 66H234" />
+  </g>
+  <g class="pop" style="--d: 3">
+    <rect class="frame" x="158" y="100" width="104" height="52" rx="3" />
+    <path class="hair" d="M158 112H262" /><circle cx="165" cy="106" r="1.6" /><circle cx="171" cy="106" r="1.6" />
+    <path class="hair" d="M168 124H236M168 132H246M168 140H220" />
+  </g>
+  <g class="pop" style="--d: 4">
+    <rect class="frame" x="158" y="174" width="104" height="52" rx="3" />
+    <path class="hair" d="M158 186H262" /><circle cx="165" cy="180" r="1.6" /><circle cx="171" cy="180" r="1.6" />
+    <path class="hair" d="M168 198H230M168 206H244M168 214H212" />
+  </g>
+  <g class="t">
+    <text class="pop c" style="--d: 6" x="270" y="56">.92</text>
+    <text class="pop" style="--d: 7" x="270" y="130">.48</text>
+    <text class="pop c" style="--d: 8" x="270" y="204">.81</text>
+  </g>
+  <path class="draw accent" style="--d: 9" pathLength="1" d="M296 52C320 52 318 112 336 112" />
+  <path class="draw accent" style="--d: 10" pathLength="1" d="M296 200C320 200 318 140 336 140" />
+  <g class="pop" style="--d: 11">
+    <path class="hair" d="M336 104H388M336 114H380M336 124H388M336 134H372M336 144H384" />
+    <text class="t c" x="336" y="166">[1] [2]</text>
+  </g>
+</svg>

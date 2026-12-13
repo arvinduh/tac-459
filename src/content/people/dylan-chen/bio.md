@@ -1,4 +1,4 @@
-Dylan Chen is a USC learning assistant whose studies span Business
+Dylan Chen is a USC teaching assistant whose studies span Business
 Administration, AI Applications, and Applied Data Science. He is graduating in
 Spring 2027. During his 2026 internship at **Meta**, he worked on Meta FinTech's
 feature infrastructure, MLOps tooling, and semantic layer.

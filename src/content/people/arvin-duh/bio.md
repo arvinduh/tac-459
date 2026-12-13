@@ -1,4 +1,4 @@
-Arvin Duh is a USC learning assistant studying AI for Business and graduating in
+Arvin Duh is a USC teaching assistant studying AI for Business and graduating in
 Spring 2027. During his 2026 internship at **Google**, his work included agent
 evaluation, a multi-agent system, document parsing, and internal tools and
 dashboards.

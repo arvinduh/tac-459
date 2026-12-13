@@ -1,0 +1,35 @@
+<svg viewBox="0 0 400 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lecture slides feed an avatar that answers out loud">
+  <g class="pop" style="--d: 0">
+    <rect class="frame" x="24" y="58" width="92" height="64" rx="3" />
+    <path class="hair" d="M34 72H96M34 82H106M34 92H86" />
+  </g>
+  <g class="pop" style="--d: 1">
+    <rect class="frame" x="36" y="100" width="92" height="64" rx="3" />
+    <path class="hair" d="M46 114H108M46 124H96M46 134H112" />
+  </g>
+  <g class="pop" style="--d: 2">
+    <rect class="frame" x="48" y="142" width="92" height="64" rx="3" />
+    <path class="hair" d="M58 156H116M58 166H128M58 176H100" />
+    <path class="accent" d="M58 186H92" />
+  </g>
+  <path class="draw dots" style="--d: 4" pathLength="1" d="M140 174C172 174 170 128 196 128" />
+  <g class="pop" style="--d: 5">
+    <circle class="frame" cx="232" cy="122" r="36" />
+    <path class="frame" d="M196 192C200 170 214 162 232 162C250 162 264 170 268 192" />
+  </g>
+  <g class="wave" style="--d: 8">
+    <path class="bar" style="--i: 0" d="M290 118V126" />
+    <path class="bar" style="--i: 1" d="M300 110V134" />
+    <path class="bar" style="--i: 2" d="M310 98V146" />
+    <path class="bar" style="--i: 3" d="M320 112V132" />
+    <path class="bar" style="--i: 4" d="M330 92V152" />
+    <path class="bar" style="--i: 5" d="M340 106V138" />
+    <path class="bar" style="--i: 6" d="M350 116V128" />
+    <path class="bar" style="--i: 7" d="M360 102V142" />
+    <path class="bar" style="--i: 8" d="M370 114V130" />
+  </g>
+  <g class="pop" style="--d: 10">
+    <path class="hair" d="M196 226H372" />
+    <text class="t" x="196" y="246">"Attention weighs every token…"</text>
+  </g>
+</svg>

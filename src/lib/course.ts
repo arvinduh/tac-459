@@ -12,7 +12,6 @@ import {
   type EventText,
   formatRuns,
   type MeetingSeries,
-  placeInLanes,
   termLabel,
   termRank,
   toRuns,
@@ -130,12 +129,12 @@ export async function getProjectTerms() {
     .sort((a, b) => termRank(b.id) - termRank(a.id));
 }
 
-const ROLES = ['instructor', 'learningAssistant'] as const;
+const ROLES = ['instructor', 'teachingAssistant'] as const;
 
 /** Each staff role's name for one person. */
 export const ROLE_NAMES = {
   instructor: 'Instructor',
-  learningAssistant: 'Learning assistant',
+  teachingAssistant: 'Teaching assistant',
 } as const;
 
 /** Returns every term file in calendar order. */
@@ -168,37 +167,26 @@ export async function getTeachingRecord(personId: string) {
 }
 
 /**
- * Returns every term in calendar order and, per role, each person's place
- * on the tenure timeline: a lane and the unbroken runs of terms they served.
+ * Returns every term that had staff, newest first, each with its staff in
+ * role order (instructors, then teaching assistants) and term-file order.
  */
-export async function getStaffTimeline() {
-  const terms = await getTermsInOrder();
-  const groups = await Promise.all(
-    ROLES.map(async (role) => {
-      const served = new Map<string, number[]>();
-      terms.forEach(({ data }, index) => {
-        for (const member of data.staff) {
-          if (member.role !== role) continue;
-          const id = member.person.id;
-          served.set(id, [...(served.get(id) ?? []), index]);
-        }
-      });
-      const placements = placeInLanes(
-        [...served].map(([id, indices]) => ({ id, terms: indices })),
-      );
-      const people = await Promise.all(
-        placements.map(async ({ id, lane, runs }) => {
-          const person = await getEntry('people', id);
-          if (!person) throw new Error(`Person '${id}' is missing`);
-          return { person, lane, runs };
-        }),
-      );
-      const laneCount = Math.max(0, ...placements.map(({ lane }) => lane + 1));
-      return { role, laneCount, people };
-    }),
+export async function getStaffByTerm() {
+  const terms = (await getTermsInOrder()).toReversed();
+  return Promise.all(
+    terms
+      .filter(({ data }) => data.staff.length > 0)
+      .map(async ({ id, data }) => ({
+        id,
+        label: termLabel(id),
+        staff: await Promise.all(
+          data.staff
+            .toSorted((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role))
+            .map(async ({ person, role }) => {
+              const entry = await getEntry(person);
+              if (!entry) throw new Error(`Person '${person.id}' is missing`);
+              return { person: entry, role };
+            }),
+        ),
+      })),
   );
-  return {
-    terms: terms.map(({ id }) => ({ id, label: termLabel(id) })),
-    groups,
-  };
 }

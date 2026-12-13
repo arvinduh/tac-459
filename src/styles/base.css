@@ -144,32 +144,93 @@ img {
 }
 
 /*
- * A row: a data label, a name, a note. Rows carry no rules between them;
+ * A row: a data label, then a name with its note under it, then a mark on
+ * the right that says what the row does. Rows carry no rules between them;
  * spacing separates them, so a list reads as one block.
+ *
+ * The mark is the only sign of what a row does: an arrow (`.arrow`) leads
+ * to another page, a ring (`.ring`) lights the row's weeks on the semester
+ * line, and a row with no mark is only text.
  */
 .row {
   display: grid;
-  grid-template-columns: var(--row-label) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: var(--row-label) minmax(0, 1fr) 0.75rem;
   align-items: baseline;
-  gap: var(--space-1) var(--space-6);
+  gap: 0 var(--space-6);
+  width: 100%;
   padding-block: 0.8125rem;
+  text-align: left;
   transition: opacity var(--duration-base) var(--ease);
+}
+
+.row-text {
+  display: grid;
+  gap: 0.125rem;
 }
 
 .row b {
   font-size: 1rem;
   font-weight: var(--weight-medium);
+  transition: color var(--duration-fast) var(--ease);
 }
 
 .row p {
+  max-width: 40rem;
   color: var(--color-text-muted);
   font-size: var(--text-sm);
   line-height: 1.55;
 }
 
-/* Pointing at one row of weeks quiets its neighbours. */
+.row > .arrow,
+.row > .ring {
+  align-self: center;
+  justify-self: end;
+}
+
+.row > .arrow {
+  color: var(--color-text-subtle);
+  transition: color var(--duration-fast) var(--ease);
+}
+
+:is(a, button).row {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button.row {
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+a.row:is(:hover, :focus-visible) > .arrow {
+  color: var(--color-text);
+}
+
+/* A ring that fills while its row holds the semester line. */
+.ring {
+  width: 0.5625rem;
+  height: 0.5625rem;
+  border: 1.5px solid var(--color-text-subtle);
+  border-radius: 50%;
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    border-color var(--duration-fast) var(--ease);
+}
+
+.row:hover > .ring {
+  border-color: var(--color-text);
+}
+
+[aria-pressed='true'] > .ring {
+  border-color: var(--color-text);
+  background: var(--color-text);
+}
+
+/* Pointing at one row quiets its neighbours, unless the page is scrolling. */
 @media (hover: hover) {
-  .section:has(.row[data-a]:hover) .row[data-a]:not(:hover) {
+  :root:not(.scrolling)
+    .section:has(.row[data-a]:hover)
+    .row[data-a]:not(:hover) {
     opacity: 0.45;
   }
 }
@@ -247,6 +308,11 @@ img {
   transform: translateX(3px);
 }
 
+/* A portrait crossing mid-screen on a touch screen, in place of hover. */
+:root .warm :is(.portrait, .photo, .face) {
+  filter: none;
+}
+
 /* Lists that are layout, not bullets. */
 .plain-list {
   margin: 0;
@@ -308,7 +374,8 @@ img {
   }
 
   .row {
-    grid-template-columns: 3rem minmax(0, 1fr);
+    grid-template-columns: 3.25rem minmax(0, 1fr) 0.75rem;
+    gap: 0 var(--space-4);
     padding-block: 0.625rem;
   }
 
@@ -317,7 +384,6 @@ img {
   }
 
   .row p {
-    grid-column: 2;
     font-size: 0.84375rem;
   }
 }

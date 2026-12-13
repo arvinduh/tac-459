@@ -11,6 +11,7 @@
  */
 import Arrow from '../components/Arrow.astro';
 import PersonRow from '../components/PersonRow.astro';
+import ProjectArt from '../components/ProjectArt.astro';
 import Section from '../components/Section.astro';
 import SemesterLine from '../components/SemesterLine.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -54,7 +55,12 @@ const [lead = '', promise = ''] = overview.headline.split(/\*(.+)\*/);
 const products = projectTerms.flatMap(({ projects, label }) =>
   projects.map((project) => ({ ...project, term: label })),
 );
-const recent = products.slice(0, 4);
+const featured = products.filter(({ data }) => data.featured);
+if (featured.length > 3) {
+  throw new Error(
+    `${featured.length} products are featured; the home page shows at most three`,
+  );
+}
 const firstYear = projectTerms.at(-1)?.id.split('-')[1];
 
 const pad = (week: number) => String(week).padStart(2, '0');
@@ -129,10 +135,21 @@ const course = courseSchema({
     <SemesterLine parts={parts} milestones={overview.milestones} key />
     <ol class="plain-list">
       {overview.milestones.map(({ week, title, note }) => (
-        <li class="row" data-a={week} data-b={week}>
-          <span class="data">Week {pad(week)}</span>
-          <b>{title}</b>
-          <p>{note}</p>
+        <li>
+          <button
+            type="button"
+            class="row"
+            data-a={week}
+            data-b={week}
+            aria-pressed="false"
+          >
+            <span class="data">Week {pad(week)}</span>
+            <span class="row-text">
+              <b>{title}</b>
+              <p>{note}</p>
+            </span>
+            <span class="ring" aria-hidden="true"></span>
+          </button>
         </li>
       ))}
     </ol>
@@ -148,10 +165,22 @@ const course = courseSchema({
         {modules.map(({ title, weeks }, index) => {
           const span = spans[index]!;
           return (
-            <li class="row" data-a={span.from} data-b={span.to}>
-              <span class="data">{weeksLabel(span)}</span>
-              <b>{title}</b>
-              <p>{weeks.map((week) => week.title).join(' · ')}</p>
+            <li>
+              <a
+                class="row"
+                href={href(`/course/#module-${index + 1}`)}
+                data-a={span.from}
+                data-b={span.to}
+              >
+                <span class="data">{weeksLabel(span)}</span>
+                <span class="row-text">
+                  <b>{title}</b>
+                  <p class="topics">
+                    {weeks.map((week) => week.title).join(' · ')}
+                  </p>
+                </span>
+                <Arrow />
+              </a>
             </li>
           );
         })}
@@ -159,21 +188,27 @@ const course = courseSchema({
     </Section>
   )}
 
-  {recent.length > 0 && (
+  {featured.length > 0 && (
     <Section id="ship" label="What students ship">
       <a slot="aside" class="go" href={href('/projects/')}>
-        All projects <Arrow />
+        All {products.length} projects <Arrow />
       </a>
       <p class="intro">
         Every team ships a working product with at least one frontier-model
-        feature. {products.length} since {firstYear}.
+        feature. Three from the {products.length} built since {firstYear}:
       </p>
-      <ul class="plain-list">
-        {recent.map(({ id, data, term: label }) => (
+      <ul class="plain-list spread">
+        {featured.map(({ id, data, term: label }) => (
           <li>
-            <a class="row" href={href(`/projects/${id}/`)}>
-              <span class="data">{label}</span>
-              <b>{data.title.split(':')[0]}</b>
+            <a class="work" href={href(`/projects/${id}/`)}>
+              <ProjectArt id={id} />
+              <span class="data">
+                {label}
+                {data.link && ' · Live'}
+              </span>
+              <b>
+                {data.title.split(':')[0]} <Arrow />
+              </b>
               <p>{data.summary}</p>
             </a>
           </li>
@@ -231,7 +266,68 @@ const course = courseSchema({
     color: var(--color-text);
   }
 
-  /* Phones keep each section to its names; the next page has the notes. */
+  /* Three featured products side by side, each a drawing over its words. */
+  .spread {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-8);
+    margin-top: var(--space-8);
+  }
+
+  .work {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .work :global(.art) {
+    margin-bottom: var(--space-4);
+    padding: var(--space-4) 0;
+  }
+
+  .work b {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 1rem;
+    font-weight: var(--weight-medium);
+  }
+
+  .work b :global(.arrow) {
+    color: var(--color-text-subtle);
+    transition: color var(--duration-fast) var(--ease);
+  }
+
+  .work:is(:hover, :focus-visible) b :global(.arrow) {
+    color: var(--color-text);
+  }
+
+  .work p {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: 1.55;
+  }
+
+  /* Phones swipe through the three; the page itself never scrolls sideways. */
+  @media (width < 45rem) {
+    .spread {
+      grid-template-columns: none;
+      grid-auto-columns: 82%;
+      grid-auto-flow: column;
+      gap: var(--space-6);
+      margin-inline: calc(-1 * var(--gutter));
+      padding-inline: var(--gutter);
+      overflow-x: auto;
+      scroll-padding-inline: var(--gutter);
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+
+    .spread > li {
+      scroll-snap-align: start;
+    }
+  }
+
+  /* Phones drop the module topics and intros; the Course page has them. */
   @media (width < 45rem) {
     .hero {
       padding-top: var(--space-16);
@@ -245,7 +341,7 @@ const course = courseSchema({
       display: none;
     }
 
-    .hero ~ :global(.section .row p),
+    .topics,
     .hero ~ :global(.section .intro) {
       display: none;
     }

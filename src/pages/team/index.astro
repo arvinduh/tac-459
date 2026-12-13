@@ -1,32 +1,34 @@
 ---
 /**
- * This term's teaching team as portraits, then a chart of everyone who has
- * taught the course; each person links to their own page.
+ * This term's teaching team as portraits, then everyone who has taught the
+ * course, one line per term, newest first; each person links to their page.
+ *
+ * The history grows by one row a term, not one per person, so past staff
+ * stay listed however long the course runs.
  */
 import { Image } from 'astro:assets';
 import PageHeader from '../../components/PageHeader.astro';
 import Section from '../../components/Section.astro';
-import StaffTimeline from '../../components/StaffTimeline.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import {
   getCurrentStaff,
   getCurrentTerm,
   getSite,
-  getStaffTimeline,
+  getStaffByTerm,
   ROLE_NAMES,
 } from '../../lib/course';
 import { href } from '../../lib/paths';
 import { formatSession } from '@tac/content';
 
-const [site, term, staff, timeline] = await Promise.all([
+const [site, term, staff, history] = await Promise.all([
   getSite(),
   getCurrentTerm(),
   getCurrentStaff(),
-  getStaffTimeline(),
+  getStaffByTerm(),
 ]);
 const everyone = new Set(
-  timeline.groups.flatMap(({ people }) =>
-    people.map(({ person }) => person.id),
+  history.flatMap(({ staff: members }) =>
+    members.map(({ person }) => person.id),
   ),
 ).size;
 
@@ -37,13 +39,13 @@ const initials = (name: string) =>
     .map((word) => word[0])
     .join('');
 
-const description = `The ${term.label} instructors and learning assistants of ${site.courseCode}, ${site.title}.`;
+const description = `The ${term.label} instructors and teaching assistants of ${site.courseCode}, ${site.title}.`;
 ---
 
 <BaseLayout title="Team" description={description}>
   <PageHeader
     title="Team"
-    lede="Industry researchers teach the course. Learning assistants support every lab and every team."
+    lede="Industry researchers teach the course. Teaching assistants support every lab and every team."
   />
 
   <Section id="current" label={term.label}>
@@ -55,7 +57,7 @@ const description = `The ${term.label} instructors and learning assistants of ${
         const { name, honorific, photo, summary, positions } = person.data;
         return (
           <li class="settle" style={`--i: ${index + 2}`}>
-            <a class="card" href={href(`/team/${person.id}/`)}>
+            <a class="card" href={href(`/team/${person.id}/`)} data-warm>
               {photo ? (
                 <Image
                   class="photo"
@@ -90,18 +92,53 @@ const description = `The ${term.label} instructors and learning assistants of ${
     </ul>
   </Section>
 
-  <Section
-    id="over-the-years"
-    label={`Everyone who has taught ${site.courseCode}`}
-  >
+  <Section id="over-the-years" label="Over the years">
     <span slot="aside" class="data">
-      {everyone} people · {timeline.terms.length} terms
+      {everyone} people · {history.length} terms
     </span>
-    <StaffTimeline currentTermId={site.currentTerm.id} />
+    <p class="intro">Instructors first, then teaching assistants.</p>
+    <ol class="plain-list">
+      {history.map(({ id, label, staff: members }) => (
+        <li class="row" id={id}>
+          <span class="data">{label}</span>
+          <span class="row-text">
+            {(['instructor', 'teachingAssistant'] as const).map((role) => {
+              const people = members.filter((member) => member.role === role);
+              return (
+                people.length > 0 && (
+                  <span class:list={['names', role]}>
+                    {people.map(({ person }) => (
+                      <a class="link" href={href(`/team/${person.id}/`)}>
+                        {person.data.name}
+                      </a>
+                    ))}
+                  </span>
+                )
+              );
+            })}
+          </span>
+        </li>
+      ))}
+    </ol>
   </Section>
 </BaseLayout>
 
 <style>
+  .names {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.125rem var(--space-4);
+    font-size: var(--text-sm);
+  }
+
+  .names.instructor {
+    font-weight: var(--weight-medium);
+  }
+
+  .names.teachingAssistant {
+    color: var(--color-text-muted);
+  }
+
   .cards {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));

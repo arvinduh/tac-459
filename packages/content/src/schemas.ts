@@ -165,7 +165,7 @@ export function termSchema<I extends z.ZodType, P extends z.ZodType>(
       staff: z.array(
         z.strictObject({
           person,
-          role: z.enum(['instructor', 'learningAssistant']),
+          role: z.enum(['instructor', 'teachingAssistant']),
           officeHours: z
             .union([session, z.string()])
             .optional()
@@ -191,6 +191,16 @@ export function projectSchema<I extends z.ZodType>(image: () => I) {
       .describe('One sentence for cards and search results.'),
     description: z.string().describe('What the product does.'),
     built: z.string().describe('How the team built it.'),
+    link: z
+      .url()
+      .optional()
+      .describe('The live product, if it is still online.'),
+    featured: z
+      .boolean()
+      .default(false)
+      .describe(
+        'Shows the product on the home page with the art.svg beside this file. At most three.',
+      ),
     images: z.tuple([image()], image(), {
       error: 'Add at least one screenshot to this folder',
     }),

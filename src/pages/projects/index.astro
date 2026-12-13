@@ -6,7 +6,7 @@
  * Every row is a plain link to the product's own page, so the archive
  * works and indexes without script. With script, a row opens the product
  * in a side sheet (a bottom sheet on phones): its words first, then small
- * thumbnails from the demo day deck that enlarge when tapped. Each term's
+ * screenshots and demo day slides that enlarge when tapped. Each term's
  * class photo is linked at the foot of the page.
  */
 import { getImage, Image } from 'astro:assets';
@@ -110,11 +110,16 @@ const firstYear = terms.at(-1)?.id.split('-')[1];
         <dt class="data">Team</dt>
         <dd>{data.team.join(', ')}</dd>
       </dl>
+      {data.link && (
+        <a class="go live" href={data.link}>
+          Open the live product <Arrow />
+        </a>
+      )}
       <a class="go" href={href(`/projects/${id}/`)}>
         Project page <Arrow />
       </a>
       <div class="deck">
-        <span class="data">From the demo day deck</span>
+        <span class="data">Screenshots</span>
         <div class="thumbs">
           {data.images.map((image, index) => (
             <button
@@ -385,6 +390,11 @@ const firstYear = terms.at(-1)?.id.split('-')[1];
     color: var(--color-text-muted);
     font-size: var(--text-sm);
     line-height: 1.65;
+  }
+
+  .live {
+    margin-right: var(--space-6);
+    color: var(--color-text);
   }
 
   .deck {

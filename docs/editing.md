@@ -64,10 +64,10 @@ name, into the same folder. A longer bio with headings or lists goes in a
 `bio.md` beside it. Then add them to the term file's `staff` list:
 
 ```json
-{ "person": "jane-doe", "role": "learningAssistant" }
+{ "person": "jane-doe", "role": "teachingAssistant" }
 ```
 
-`role` is `instructor` or `learningAssistant`. A person's folder stays forever,
+`role` is `instructor` or `teachingAssistant`. A person's folder stays forever,
 so past staff keep their pages and their place on the timeline.
 
 ### Post office hours
@@ -78,7 +78,7 @@ slot or as a short note such as `"officeHours": "Announced on Piazza"`.
 ```json
 {
   "person": "jane-doe",
-  "role": "learningAssistant",
+  "role": "teachingAssistant",
   "officeHours": {
     "days": ["Thu"],
     "start": "15:00",
@@ -102,6 +102,12 @@ This creates `src/content/projects/fall-2026/study-buddy-ai/project.json`. Fill
 in the template and drop the screenshots into that folder. They show in name
 order, so name them `1`, `2`, `3`; the first is the cover. Drop the class photo
 into the term's folder (`src/content/terms/fall-2026/`).
+
+If the product is still online, add its address as `link`. To show it on the
+home page, set `"featured": true` and put a line drawing named `art.svg` in the
+folder; the home page holds at most three, and the build stops if a featured
+product has no drawing. The classes a drawing can use are listed at the top of
+`src/components/ProjectArt.astro`.
 
 ### Change the course description or curriculum
 

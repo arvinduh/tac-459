@@ -15,6 +15,10 @@ tokens (`--color-brand`, `--text-lg`, …), never hex codes or pixel sizes.
   course information. Anything that has weeks lights them on it.
 - **Most important first.** Home tells the story, each page goes one level
   deeper, and a week shows only its title until opened.
+- **Say what a row does.** A row's right-hand mark is its only affordance: an
+  arrow goes to another page, a ring holds its weeks on the semester line (tap
+  again to let go), and a row with no mark is text. Touch screens get the same
+  views by tapping, never by holding.
 - **One way to do each thing.** One control switches tracks, one tap opens a
   week, one click opens a product.
 
@@ -63,11 +67,19 @@ a list of names that leads to the next page.
 - **Projects:** one line per product with term tabs. A row is a link to the
   product's page; with script it opens a side sheet (a bottom sheet on phones),
   words first and deck thumbnails last.
-- **Team:** the current team as portraits, then everyone who has taught, packed
-  into the fewest lanes per role on a term axis.
+- **Team:** the current team as portraits, then everyone who has taught, one row
+  per term (instructors, then teaching assistants), so the list grows by a row a
+  term rather than a row a person.
+
+Home shows at most three featured products, each with a line drawing (`art.svg`
+beside its `project.json`) in the site's ink, hairlines and one Cardinal, drawn
+in step by step as it scrolls into view. `ProjectArt.astro` lists the classes a
+drawing may use.
 
 Portraits and slides are muted (grayscale, or desaturated on a shared mat) until
-pointed at, so photos from different sources read as one set.
+pointed at, so photos from different sources read as one set. On touch screens a
+portrait marked `data-warm` turns to color while it crosses the middle of the
+screen instead.
 
 ## Linking to the semester line
 

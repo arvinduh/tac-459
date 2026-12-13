@@ -44,6 +44,7 @@ function groupsOf(part: (typeof parts)[number]) {
     return modules.map(({ title, weeks }, index) => {
       const span = spans[index]!;
       return {
+        id: `module-${index + 1}`,
         label: `Module ${index + 1}`,
         title,
         span,
@@ -121,6 +122,7 @@ const first = parts[0]?.id;
               {'label' in group && (
                 <p
                   class="module"
+                  id={group.id}
                   data-a={group.span.from}
                   data-b={group.span.to}
                 >
@@ -129,7 +131,12 @@ const first = parts[0]?.id;
                 </p>
               )}
               {group.items.map(({ span, title, tag, text, core, deeper }) => (
-                <details class="week" data-a={span.from} data-b={span.to}>
+                <details
+                  class="week"
+                  id={`${part.id}-week-${span.from}`}
+                  data-a={span.from}
+                  data-b={span.to}
+                >
                   <summary>
                     <span class="data">{shortWeeks(span)}</span>
                     <b>{title}</b>
@@ -239,8 +246,14 @@ const first = parts[0]?.id;
       });
     }
 
-    const fromHash = panes.find((pane) => `#${pane.id}` === location.hash);
-    pick(fromHash?.id ?? panes[0]!.id);
+    // A link can name a track, a module or a week: /course/#capstone-week-12.
+    const target = location.hash
+      ? document.getElementById(decodeURIComponent(location.hash.slice(1)))
+      : null;
+    const pane = target?.closest<HTMLElement>('.pane');
+    pick(pane?.id ?? panes[0]!.id);
+    if (target instanceof HTMLDetailsElement) target.open = true;
+    if (target && target !== pane) target.scrollIntoView({ block: 'start' });
     new ResizeObserver(() => {
       const on = segs.find(
         (seg) => seg.getAttribute('aria-selected') === 'true',
@@ -333,8 +346,10 @@ const first = parts[0]?.id;
     padding-top: 2.25rem;
   }
 
-  /* A link to a track lands below the pinned line, not under it. */
-  .pane {
+  /* A link to a track, module or week lands below the pinned line. */
+  .pane,
+  .module,
+  .week {
     scroll-margin-top: calc(var(--header-height) + 11rem);
   }
 
@@ -389,7 +404,7 @@ const first = parts[0]?.id;
 
   /* Pointing at one week quiets the others' titles. */
   @media (hover: hover) {
-    .pane:has(.week summary:hover) .week:not(:hover) b {
+    :root:not(.scrolling) .pane:has(.week summary:hover) .week:not(:hover) b {
       color: var(--color-text-subtle);
     }
   }
