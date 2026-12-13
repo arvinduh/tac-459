@@ -148,9 +148,9 @@ img {
  * the right that says what the row does. Rows carry no rules between them;
  * spacing separates them, so a list reads as one block.
  *
- * The mark is the only sign of what a row does: an arrow (`.arrow`) leads
- * to another page, a ring (`.ring`) lights the row's weeks on the semester
- * line, and a row with no mark is only text.
+ * An arrow (`.arrow`) on the right says the row leads to another page. A
+ * row that is a button holds its weeks on the semester line when clicked;
+ * a list marked `data-pill` shows both with a wash behind the row.
  */
 .row {
   display: grid;
@@ -181,8 +181,7 @@ img {
   line-height: 1.55;
 }
 
-.row > .arrow,
-.row > .ring {
+.row > .arrow {
   align-self: center;
   justify-self: end;
 }
@@ -206,33 +205,30 @@ a.row:is(:hover, :focus-visible) > .arrow {
   color: var(--color-text);
 }
 
-/* A ring that fills while its row holds the semester line. */
-.ring {
-  width: 0.5625rem;
-  height: 0.5625rem;
-  border: 1.5px solid var(--color-text-subtle);
-  border-radius: 50%;
-  transition:
-    background-color var(--duration-fast) var(--ease),
-    border-color var(--duration-fast) var(--ease);
+/* A held row: the one whose weeks stay lit on the semester line. */
+button.row[aria-pressed='true'] b {
+  color: var(--color-text);
 }
 
-.row:hover > .ring {
-  border-color: var(--color-text);
+/* What a preview card holds; the card itself lives in interact.css. */
+.preview-weeks {
+  display: grid;
+  gap: 0.375rem;
 }
 
-[aria-pressed='true'] > .ring {
-  border-color: var(--color-text);
-  background: var(--color-text);
+.preview-weeks li {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  align-items: baseline;
 }
 
-/* Pointing at one row quiets its neighbours, unless the page is scrolling. */
-@media (hover: hover) {
-  :root:not(.scrolling)
-    .section:has(.row[data-a]:hover)
-    .row[data-a]:not(:hover) {
-    opacity: 0.45;
-  }
+.preview-text {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
 }
 
 /* Data: weeks, terms, roles. Mono marks what a reader looks up. */

@@ -40,3 +40,76 @@
     transform: translateY(-4px);
   }
 }
+
+/*
+ * A preview: frosted paper with a hairline edge, fixed beside its row and
+ * never in the pointer's way.
+ */
+.interact-preview {
+  position: fixed;
+  inset: auto;
+  top: var(--card-y, 0);
+  left: var(--card-x, 0);
+  width: 280px;
+  margin: 0;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--color-rule);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-bg) 92%, transparent);
+  color: var(--color-text);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  backdrop-filter: blur(18px);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition:
+    display var(--duration-fast) allow-discrete,
+    opacity var(--duration-fast) var(--ease),
+    overlay var(--duration-fast) allow-discrete,
+    transform var(--duration-base) var(--ease),
+    top var(--duration-base) var(--ease);
+}
+
+.interact-preview:popover-open {
+  opacity: 1;
+  transform: none;
+}
+
+@starting-style {
+  .interact-preview:popover-open {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* A pill: the wash behind the pointed row, a shade deeper on the held one. */
+[data-pill] {
+  position: relative;
+  isolation: isolate;
+}
+
+.interact-pill {
+  position: absolute;
+  top: 0;
+  right: -0.75rem;
+  left: -0.75rem;
+  z-index: -1;
+  border-radius: 8px;
+  background: rgb(31 31 29 / 0.05);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    height 260ms var(--ease),
+    opacity var(--duration-fast) var(--ease),
+    transform 260ms var(--ease),
+    background-color var(--duration-fast) var(--ease);
+}
+
+.interact-pill.is-shown {
+  opacity: 1;
+}
+
+.interact-pill.is-held {
+  background: rgb(31 31 29 / 0.08);
+}

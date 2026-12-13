@@ -1,7 +1,8 @@
 ---
 /**
  * One person as a row: their role as data, then a small portrait beside
- * their name and first position, and an arrow to their page.
+ * their name and first position, and an arrow to their page. Their short
+ * bio, when they have one, is the row's preview.
  *
  * The portrait and name share transition names with the person page, so
  * they carry over when the row is followed.
@@ -17,10 +18,16 @@ interface Props {
 }
 
 const { person, role } = Astro.props;
-const { name, honorific, positions } = person.data;
+const { name, honorific, positions, summary } = person.data;
+const preview = summary ? `preview-${person.id}` : undefined;
 ---
 
-<a class="row person-row" href={href(`/team/${person.id}/`)} data-warm>
+<a
+  class="row person-row"
+  href={href(`/team/${person.id}/`)}
+  data-warm
+  data-preview={preview}
+>
   <span class="data">{role}</span>
   <span class="who">
     <span class="face">
@@ -36,6 +43,11 @@ const { name, honorific, positions } = person.data;
   </span>
   <Arrow />
 </a>
+{preview && (
+  <template id={preview}>
+    <p class="preview-text">{summary}</p>
+  </template>
+)}
 
 <style>
   .person-row {

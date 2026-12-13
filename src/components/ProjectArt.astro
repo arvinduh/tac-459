@@ -3,13 +3,14 @@
  * A featured product's line drawing: the art.svg beside its project.json,
  * drawn in once, step by step, when it scrolls into view.
  *
- * The drawings share one vocabulary of classes, styled here, so every one
- * reads in the site's ink, hairlines and one Cardinal: `frame` and `hair`
- * for outlines, `faint` for guides, `block`, `ghost` and `pick` for filled,
- * proposed and chosen shapes, `accent` and `c` for Cardinal, `t` for mono
- * labels. Motion classes: `draw` strokes a path in (give it
- * `pathLength="1"`), `pop` fades a shape up, `wave` grows its `bar`s; each
- * waits `--d` steps of 90ms.
+ * A drawing is one bold motif that reads from across a room: a few large
+ * shapes, no text. The drawings share one vocabulary of classes, styled
+ * here, so every one reads in the site's ink, wash and one Cardinal:
+ * `frame` for outlines (`dim` quiets one), `faint` and `faint-ink` for
+ * guides, `block` for filled shapes, `pick` and `pick-dot` for the one
+ * Cardinal shape, `accent` for a Cardinal line. Motion classes: `draw`
+ * strokes a path in (give it `pathLength="1"`), `pop` fades a shape up and
+ * `drop` lands one from above; each waits `--d` steps of 90ms.
  */
 interface Props {
   /** The project's id, e.g. 'spring-2025/brieftube'. */
@@ -67,87 +68,36 @@ if (!svg) {
     stroke-linejoin: round;
   }
 
-  .art :global(.t) {
-    fill: var(--color-text-subtle);
-    font: 9px var(--font-mono);
-    stroke: none;
-  }
-
   .art :global(.frame) {
     stroke: currentcolor;
-    stroke-width: 1.25;
+    stroke-width: 1.75;
   }
 
-  .art :global(.hair) {
-    stroke: var(--color-text-subtle);
-    stroke-opacity: 0.6;
+  .art :global(.dim) {
+    stroke-opacity: 0.35;
   }
 
   .art :global(.faint) {
     stroke: var(--color-rule);
   }
 
-  .art :global(.block rect) {
-    fill: var(--color-wash);
-  }
-
-  .art :global(.block path) {
-    stroke: currentcolor;
-    stroke-width: 2;
-  }
-
-  .art :global(.block text),
-  .art :global(.ghost text) {
-    fill: var(--color-text);
-    font: 500 7.5px var(--font-mono);
-  }
-
-  .art :global(.ghost rect) {
+  .art :global(.faint-ink) {
     stroke: var(--color-text-subtle);
-    stroke-dasharray: 3 3;
+    stroke-width: 1.25;
   }
 
-  .art :global(.ghost text) {
-    fill: var(--color-text-subtle);
+  .art :global(.block) {
+    fill: rgb(31 31 29 / 0.16);
   }
 
-  .art :global(.pick rect) {
-    fill: rgb(153 0 0 / 0.07);
+  .art :global(.pick),
+  .art :global(.pick-dot) {
+    fill: var(--color-brand);
   }
 
-  .art :global(.pick path),
   .art :global(.accent) {
     stroke: var(--color-brand);
-    stroke-width: 1.5;
-  }
-
-  .art :global(.pick path) {
     stroke-width: 2;
-  }
-
-  .art :global(.pick text) {
-    fill: var(--color-brand);
-    font: 500 7.5px var(--font-mono);
-  }
-
-  .art :global(.c),
-  .art :global(.t.c) {
-    fill: var(--color-brand);
-  }
-
-  .art :global(.ask) {
-    fill: var(--color-text-muted);
-    font-family: var(--font-sans);
-    font-size: 10px;
-  }
-
-  .art :global(.dots) {
-    stroke: var(--color-text-subtle);
-  }
-
-  .art :global(.bar) {
-    stroke: currentcolor;
-    stroke-width: 2.5;
   }
 
   /* Motion: everything waits for .play, then arrives in --d order. */
@@ -158,7 +108,8 @@ if (!svg) {
       calc(var(--d) * var(--step));
   }
 
-  .art :global(.pop) {
+  .art :global(.pop),
+  .art :global(.drop) {
     opacity: 0;
     transform: translateY(4px);
     transition:
@@ -166,28 +117,17 @@ if (!svg) {
       transform 520ms var(--ease) calc(var(--d) * var(--step));
   }
 
-  .art :global(.bar) {
-    transform: scaleY(0);
-    transform-box: fill-box;
-    transform-origin: 50% 50%;
-    transition: transform 520ms var(--ease)
-      calc((var(--d) + var(--i) * 0.5) * var(--step));
-  }
-
-  .art :global(.wave) {
-    --d: 8;
+  .art :global(.drop) {
+    transform: translateY(-24px);
+    transition-duration: 420ms, 760ms;
   }
 
   .art:global(.play) :global(.draw) {
     stroke-dashoffset: 0;
   }
 
-  .art:global(.play) :global(.pop) {
+  .art:global(.play) :global(:is(.pop, .drop)) {
     opacity: 1;
-    transform: none;
-  }
-
-  .art:global(.play) :global(.bar) {
     transform: none;
   }
 
@@ -196,8 +136,7 @@ if (!svg) {
       stroke-dashoffset: 0;
     }
 
-    .art :global(.pop),
-    .art :global(.bar) {
+    .art :global(:is(.pop, .drop)) {
       opacity: 1;
       transform: none;
     }

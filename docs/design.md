@@ -15,10 +15,14 @@ tokens (`--color-brand`, `--text-lg`, …), never hex codes or pixel sizes.
   course information. Anything that has weeks lights them on it.
 - **Most important first.** Home tells the story, each page goes one level
   deeper, and a week shows only its title until opened.
-- **Say what a row does.** A row's right-hand mark is its only affordance: an
-  arrow goes to another page, a ring holds its weeks on the semester line (tap
-  again to let go), and a row with no mark is text. Touch screens get the same
-  views by tapping, never by holding.
+- **Say what a row does.** An arrow on the right means the row goes to another
+  page. A row without one either holds its weeks on the semester line when
+  clicked (tap again to let go) or is only text. A soft pill slides behind the
+  row the mouse is on and rests on the held one, as on arvinduh.github.io/web.
+  Touch screens get every view by tapping, never by holding.
+- **Previews add, never replace.** On wide screens with a mouse, a row can show
+  a small frosted card beside it (`data-preview`): a module's weekly topics, a
+  person's short bio. Nothing lives only in a preview.
 - **One way to do each thing.** One control switches tracks, one tap opens a
   week, one click opens a product.
 

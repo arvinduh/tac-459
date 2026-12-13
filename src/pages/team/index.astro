@@ -204,9 +204,28 @@ const description = `The ${term.label} instructors and teaching assistants of ${
     }
   }
 
+  /* Phones: one row per person, the portrait beside the words. */
   @media (width < 45rem) {
     .cards {
-      gap: var(--space-8) var(--space-4);
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-6);
+      margin-top: var(--space-6);
+    }
+
+    .card {
+      grid-template-columns: 5.5rem minmax(0, 1fr);
+      align-items: start;
+      gap: var(--space-1) var(--space-4);
+    }
+
+    .card > * {
+      grid-column: 2;
+    }
+
+    .card .photo {
+      grid-row: 1 / span 5;
+      grid-column: 1;
+      margin-bottom: 0;
     }
 
     .name {

@@ -133,7 +133,7 @@ const course = courseSchema({
       Course <Arrow />
     </a>
     <SemesterLine parts={parts} milestones={overview.milestones} key />
-    <ol class="plain-list">
+    <ol class="plain-list" data-pill>
       {overview.milestones.map(({ week, title, note }) => (
         <li>
           <button
@@ -148,7 +148,6 @@ const course = courseSchema({
               <b>{title}</b>
               <p>{note}</p>
             </span>
-            <span class="ring" aria-hidden="true"></span>
           </button>
         </li>
       ))}
@@ -161,8 +160,8 @@ const course = courseSchema({
         Week by week <Arrow />
       </a>
       <p class="intro">{curriculum.summary}</p>
-      <ol class="plain-list">
-        {modules.map(({ title, weeks }, index) => {
+      <ol class="plain-list" data-pill>
+        {modules.map(({ title }, index) => {
           const span = spans[index]!;
           return (
             <li>
@@ -171,13 +170,11 @@ const course = courseSchema({
                 href={href(`/course/#module-${index + 1}`)}
                 data-a={span.from}
                 data-b={span.to}
+                data-preview={`preview-module-${index + 1}`}
               >
                 <span class="data">{weeksLabel(span)}</span>
                 <span class="row-text">
                   <b>{title}</b>
-                  <p class="topics">
-                    {weeks.map((week) => week.title).join(' · ')}
-                  </p>
                 </span>
                 <Arrow />
               </a>
@@ -185,6 +182,21 @@ const course = courseSchema({
           );
         })}
       </ol>
+      {modules.map(({ weeks }, index) => {
+        const span = spans[index]!;
+        return (
+          <template id={`preview-module-${index + 1}`}>
+            <ol class="plain-list preview-weeks">
+              {weeks.map(({ title }, offset) => (
+                <li>
+                  <span class="data">W{pad(span.from + offset)}</span>
+                  {title}
+                </li>
+              ))}
+            </ol>
+          </template>
+        );
+      })}
     </Section>
   )}
 
@@ -221,7 +233,7 @@ const course = courseSchema({
     <a slot="aside" class="go" href={href('/team/')}>
       Team <Arrow />
     </a>
-    <ul class="plain-list">
+    <ul class="plain-list" data-pill>
       {staff.map(({ person, role }) => (
         <li>
           <PersonRow person={person} role={ROLE_NAMES[role]} />
@@ -327,7 +339,7 @@ const course = courseSchema({
     }
   }
 
-  /* Phones drop the module topics and intros; the Course page has them. */
+  /* Phones drop the section intros; the Course page has them. */
   @media (width < 45rem) {
     .hero {
       padding-top: var(--space-16);
@@ -341,7 +353,6 @@ const course = courseSchema({
       display: none;
     }
 
-    .topics,
     .hero ~ :global(.section .intro) {
       display: none;
     }

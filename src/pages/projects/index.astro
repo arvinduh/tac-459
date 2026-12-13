@@ -65,7 +65,7 @@ const firstYear = terms.at(-1)?.id.split('-')[1];
       <span class="ink" aria-hidden="true"></span>
     </div>
 
-    <ul class="plain-list list">
+    <ul class="plain-list list" data-pill>
       {products.map(({ id, term, label, slug, data }) => (
         <li data-term={term}>
           <a class="product" href={href(`/projects/${id}/`)} data-sheet={slug}>
@@ -280,12 +280,6 @@ const firstYear = terms.at(-1)?.id.split('-')[1];
 
   .product :global(.arrow) {
     color: var(--color-text-subtle);
-  }
-
-  @media (hover: hover) {
-    .list:has(.product:hover) .product:not(:hover) {
-      opacity: 0.4;
-    }
   }
 
   .photos {

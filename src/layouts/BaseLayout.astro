@@ -137,9 +137,11 @@ const fullTitle = title ? `${title} · ${courseCode}` : site.homeTitle;
     </main>
     <SiteFooter courseCode={courseCode} title={courseTitle} />
     <script>
-      import { startHints } from '@tac/interact';
+      import { startHints, startPills, startPreviews } from '@tac/interact';
 
       startHints();
+      startPreviews();
+      document.addEventListener('astro:page-load', startPills);
 
       // A page transition is cancelled when the window resizes mid-way, as a
       // phone's address bar does. The new page still loads; only the
