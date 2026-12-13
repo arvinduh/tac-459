@@ -19,6 +19,7 @@ import {
   getClassCalendar,
   getCurrentStaff,
   getCurrentTerm,
+  getMilestoneTargets,
   getModules,
   getOverview,
   getProjectTerms,
@@ -38,14 +39,16 @@ import {
   type Span,
 } from '@tac/content';
 
-const [site, term, overview, staff, modules, projectTerms] = await Promise.all([
-  getSite(),
-  getCurrentTerm(),
-  getOverview(),
-  getCurrentStaff(),
-  getModules(),
-  getProjectTerms(),
-]);
+const [site, term, overview, staff, modules, projectTerms, milestones] =
+  await Promise.all([
+    getSite(),
+    getCurrentTerm(),
+    getOverview(),
+    getCurrentStaff(),
+    getModules(),
+    getProjectTerms(),
+    getMilestoneTargets(),
+  ]);
 const instructors = staff.filter(({ role }) => role === 'instructor');
 const parts = overview.parts.toSorted((a, b) => a.weeks.from - b.weeks.from);
 const curriculum = parts.find(({ id }) => id === 'curriculum');
@@ -246,24 +249,42 @@ const course = courseSchema({
     </a>
     <SemesterLine parts={parts} milestones={overview.milestones} key />
     <ol class="plain-list" data-pill>
-      {overview.milestones.map(({ week, title, note }) => (
+      {milestones.map(({ week, title, note, anchor }) => (
         <li>
-          <button
-            type="button"
+          <a
             class="row"
+            href={href(`/course/#${anchor}`)}
             data-a={week}
             data-b={week}
-            aria-pressed="false"
+            data-preview={`preview-milestone-${week}`}
           >
             <span class="data">Week {pad(week)}</span>
             <span class="row-text">
               <b>{title}</b>
               <p>{note}</p>
             </span>
-          </button>
+            <Arrow />
+          </a>
         </li>
       ))}
     </ol>
+    {milestones.map(({ week, part, step, text }) => (
+      <template id={`preview-milestone-${week}`}>
+        <div class="preview-page">
+          <span class="data">
+            Week {pad(week)} · {parts.find(({ id }) => id === part)?.title}
+          </span>
+          <span class="preview-strip" aria-hidden="true">
+            {Array.from({ length: lastWeek }, (_, index) => (
+              <i class:list={{ on: index + 1 === week }} />
+            ))}
+          </span>
+          {step && <b class="preview-title">{step}</b>}
+          {text && <p class="preview-prose">{text}</p>}
+        </div>
+        <p class="preview-meta">Opens this week on the Course page</p>
+      </template>
+    ))}
   </Section>
 
   {curriculum && (

@@ -103,11 +103,12 @@ const firstYear = terms.at(-1)?.id.split('-')[1];
       {groups.map(({ term, label, photo, products: list }) => (
         <section class="group" data-term={term}>
           {photo ? (
-            <a
+            <button
+              type="button"
               class="term"
-              href={photo.src}
               data-sheet={`class-${term}`}
               data-preview={`preview-class-${term}`}
+              data-direct
             >
               {label}
               <svg viewBox="0 0 16 16" aria-label="Class photo">
@@ -115,7 +116,7 @@ const firstYear = terms.at(-1)?.id.split('-')[1];
                 <circle cx="5.5" cy="6.5" r="1.25" />
                 <path d="m2 12 4-3.5 3 2.5 2.5-2 3 2.5" />
               </svg>
-            </a>
+            </button>
           ) : (
             <span class="term">{label}</span>
           )}
@@ -153,6 +154,7 @@ const firstYear = terms.at(-1)?.id.split('-')[1];
                   href={href(`/projects/${id}/`)}
                   data-sheet={slug}
                   data-preview={`preview-${slug}`}
+                  data-direct
                 >
                   <span class="row-text">
                     <b>{data.name}</b>
@@ -266,7 +268,7 @@ const firstYear = terms.at(-1)?.id.split('-')[1];
 </BaseLayout>
 
 <script>
-  /** Wires the search, the term filter, the rows' sheets and thumbnails. */
+  /** Wires the search and the term filter. */
   function start(): void {
     const search = document.querySelector<HTMLInputElement>('[data-search]');
     const pick = document.querySelector<HTMLElement>('[data-pick]');
@@ -332,11 +334,16 @@ const firstYear = terms.at(-1)?.id.split('-')[1];
       },
       { passive: true },
     );
+  }
 
+  /**
+   * Opens a row's or a term's sheet on a plain click; a modified click still
+   * follows a row's link. Wired apart from the filter, so a sheet always
+   * opens.
+   */
+  function startSheets(): void {
     // A plain click opens the sheet; modified clicks still follow the link.
-    for (const link of document.querySelectorAll<HTMLAnchorElement>(
-      '[data-sheet]',
-    )) {
+    for (const link of document.querySelectorAll<HTMLElement>('[data-sheet]')) {
       link.addEventListener('click', (event) => {
         if (
           event.metaKey ||
@@ -372,6 +379,7 @@ const firstYear = terms.at(-1)?.id.split('-')[1];
   }
 
   document.addEventListener('astro:page-load', start);
+  document.addEventListener('astro:page-load', startSheets);
 </script>
 
 <style>
@@ -558,8 +566,13 @@ const firstYear = terms.at(-1)?.id.split('-')[1];
     transition: color var(--duration-fast) var(--ease);
   }
 
-  a.term:is(:hover, :focus-visible),
-  a.term:is(:hover, :focus-visible) svg {
+  button.term {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button.term:is(:hover, :focus-visible),
+  button.term:is(:hover, :focus-visible) svg {
     color: var(--color-text);
   }
 

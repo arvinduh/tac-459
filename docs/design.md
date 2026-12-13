@@ -73,9 +73,11 @@ where it goes (the course listing, the week's classes, the room).
   milestones; what you learn (modules); what students ship (recent products);
   who teaches it.
 - **Course:** the semester line and a three-way control stay pinned under the
-  header. The control shows one track at a time; its weeks are titles that open
-  one at a time. Hidden tracks stay in the page as `until-found` text, so
-  find-in-page and search engines still reach them.
+  header. The control is a segmented switch that names each track's length
+  (`15 weeks`, `3 steps`), so the tracks read as three lists. The control shows
+  one track at a time; its weeks are titles that open one at a time. Hidden
+  tracks stay in the page as `until-found` text, so find-in-page and search
+  engines still reach them.
 - **Projects:** rows grouped under their term, one row per product (name over a
   one-line summary), each previewing its first screenshot. The term's name sits
   in the label column; it previews that term's class photo and opens it in a
@@ -107,12 +109,30 @@ pointed at, so photos from different sources read as one set. On touch screens a
 portrait marked `data-warm` turns to color while it crosses the middle of the
 screen instead.
 
+## Pointing, selecting and opening
+
+One module, `packages/interact/src/intent.ts`, decides what the visitor means,
+and everything that reacts (previews, pills, the semester line, the team
+timeline) listens to its one `interact:point` event:
+
+| Screen   | Point at (light, preview)   | Open       |
+| -------- | --------------------------- | ---------- |
+| Mouse    | Hover                       | Click      |
+| Touch    | First tap (selects the row) | Second tap |
+| Keyboard | Focus                       | Enter      |
+
+A mouse never selects, so hovering and clicking never fight. Touch screens show
+the preview beside the row when there is a margin, and docked at the foot of the
+screen when there is not. An element joins in with `data-preview` or
+`data-point`; one marked `data-direct` (a tab, or a row that opens a sheet) acts
+on its first tap, since what it opens is the preview.
+
 ## Linking to the semester line
 
-`SemesterLine.astro` lights weeks for any element on the page that carries
-`data-a` and `data-b` (first and last week), and isolates a lane for one that
-carries only `data-k` (a part's id). A page sets what it shows at rest through
-the figure's `data-rest-a`, `data-rest-b` and `data-rest-k`, then dispatches
+`SemesterLine.astro` lights weeks for any pointed element that carries `data-a`
+and `data-b` (first and last week), and isolates a lane for one that carries
+only `data-k` (a part's id). A page sets what it shows at rest through the
+figure's `data-rest-a`, `data-rest-b` and `data-rest-k`, then dispatches
 `semester:rest` on it.
 
 ## Motion
@@ -124,5 +144,4 @@ transform animate. Nothing loops. Reduced-motion settings collapse every
 duration to an instant.
 
 Disclosures, such as the Course page's weeks, slide open and shut on the same
-curve in every browser. A click never fights a hover: pressing a row under the
-pointer only deepens its pill, and letting go leaves what is pointed at lit.
+curve in every browser.

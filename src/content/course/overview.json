@@ -105,21 +105,25 @@
   "milestones": [
     {
       "week": 8,
+      "part": "capstone",
       "title": "Teams form",
       "note": "Pick a user problem worth solving."
     },
     {
       "week": 11,
+      "part": "company-overview",
       "title": "Company overview, then pitches",
       "note": "Present a startup, then pitch your own ideas."
     },
     {
       "week": 12,
+      "part": "capstone",
       "title": "Build the MVP",
       "note": "One shared product on course code and a frontier model."
     },
     {
       "week": 16,
+      "part": "capstone",
       "title": "Demo day",
       "note": "A live demo and a startup-style launch pitch."
     }

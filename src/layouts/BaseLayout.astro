@@ -137,8 +137,9 @@ const fullTitle = title ? `${title} · ${courseCode}` : site.homeTitle;
     </main>
     <SiteFooter courseCode={courseCode} title={courseTitle} />
     <script>
-      import { startPills, startPreviews } from '@tac/interact';
+      import { startIntent, startPills, startPreviews } from '@tac/interact';
       import { trackWayBack } from '../lib/way-back';
+      startIntent();
       startPreviews();
       trackWayBack();
       document.addEventListener('astro:page-load', startPills);

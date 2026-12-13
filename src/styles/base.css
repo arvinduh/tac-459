@@ -206,7 +206,7 @@ a.row:is(:hover, :focus-visible) > .arrow {
 }
 
 /* A held row: the one whose weeks stay lit on the semester line. */
-button.row[aria-pressed='true'] b {
+.row[aria-current='true'] b {
   color: var(--color-text);
 }
 

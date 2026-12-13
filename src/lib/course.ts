@@ -12,9 +12,11 @@ import {
   type EventText,
   formatRuns,
   type MeetingSeries,
+  moduleSpans,
   placeInLanes,
   termLabel,
   termRank,
+  stepSpans,
   toRuns,
 } from '@tac/content';
 
@@ -108,6 +110,58 @@ export async function getPart(id: string) {
   const part = parts.find((entry) => entry.id === id);
   if (!part) throw new Error(`Course part '${id}' is missing`);
   return part;
+}
+
+/**
+ * Returns where each milestone leads on the Course page: the id of the week
+ * (or step) in its part that holds the milestone's week, with that step's
+ * title and text for a preview. Fails the build when a milestone names a
+ * part that does not exist.
+ */
+export async function getMilestoneTargets() {
+  const [{ parts, milestones }, modules] = await Promise.all([
+    getOverview(),
+    getModules(),
+  ]);
+  return milestones.map((milestone) => {
+    const part = parts.find(({ id }) => id === milestone.part);
+    if (!part) {
+      throw new Error(
+        `overview.json: milestone '${milestone.title}' names part '${milestone.part}', which does not exist`,
+      );
+    }
+    if (part.id === 'curriculum') {
+      const spans = moduleSpans(modules, part.weeks);
+      const index = spans.findIndex(
+        ({ from, to }) => milestone.week >= from && milestone.week <= to,
+      );
+      const week =
+        modules[index]?.weeks[milestone.week - (spans[index]?.from ?? 0)];
+      return {
+        ...milestone,
+        anchor: `${part.id}-week-${milestone.week}`,
+        step: week?.title,
+        text: undefined,
+      };
+    }
+    const spans = stepSpans(part);
+    const index = spans.reduce(
+      (best, { from, to }, at) =>
+        milestone.week >= from &&
+        milestone.week <= to &&
+        (best < 0 || from > spans[best]!.from)
+          ? at
+          : best,
+      -1,
+    );
+    const step = part.steps[index];
+    return {
+      ...milestone,
+      anchor: step ? `${part.id}-week-${spans[index]!.from}` : part.id,
+      step: step?.title,
+      text: step?.text,
+    };
+  });
 }
 
 /**

@@ -99,6 +99,11 @@ export const overviewSchema = z.strictObject({
     .array(
       z.strictObject({
         week: z.int().min(1),
+        part: z
+          .string()
+          .describe(
+            "The part whose week the milestone opens on the Course page, e.g. 'capstone'.",
+          ),
         title: z.string(),
         note: z.string().describe('One short line under the milestone.'),
       }),

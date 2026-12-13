@@ -5,11 +5,10 @@
  * people, those teaching now above a hairline and the rest below it, each
  * with their roles as term codes ('TA F24, S25–now').
  *
- * The two are linked: pointing at a person lights their bars on the
- * timeline, and pointing at a bar lights its person's row. On touch screens the
- * person crossing the middle of the screen lights theirs instead, while
- * the timeline stays pinned beside the list. Instructors hold the leftmost
- * lanes. Both grow downward, so the history reads the same on a phone as
+ * The two are linked: pointing at a person (or tapping one on a touch
+ * screen) lights their bars on the timeline, and pointing at a bar lights
+ * its person's row, while the timeline stays pinned beside the list.
+ * Instructors hold the leftmost lanes. Both grow downward, so the history reads the same on a phone as
  * on a desktop.
  */
 import { Image } from 'astro:assets';
@@ -137,6 +136,8 @@ const description = `The ${term.label} instructors and teaching assistants of ${
             runs.map(([from, to]) => (
               <i
                 class:list={['bar', role]}
+                data-point
+                data-pill-for={`person-${person.id}`}
                 style={`--lane: ${lane + (lane < history.instructorLanes ? 2 : 3)}; --top: ${last - to + 1}; --end: ${last - from + 2}`}
                 data-tenure={person.id}
               />
@@ -153,6 +154,7 @@ const description = `The ${term.label} instructors and teaching assistants of ${
                 <li>
                   <a
                     class="row person"
+                    id={`person-${person.id}`}
                     href={href(`/team/${person.id}/`)}
                     data-tenure={person.id}
                     data-preview={`preview-${person.id}`}
@@ -200,48 +202,30 @@ const description = `The ${term.label} instructors and teaching assistants of ${
 </BaseLayout>
 
 <script>
-  // Links each person to their bars: a pointer lights the pair it is on;
-  // on touch screens the person crossing mid-screen lights theirs.
+  import { onPoint, pageSignal } from '@tac/interact';
+
+  // Links each person to their bars: whatever the visitor points at or
+  // selects (a row or a bar) lights that person's bars and row.
   document.addEventListener('astro:page-load', () => {
     const history = document.querySelector<HTMLElement>('[data-history]');
     if (!history) return;
     const parts = [...history.querySelectorAll<HTMLElement>('[data-tenure]')];
-    const lists = [...history.querySelectorAll<HTMLElement>('[data-pill]')];
-    // Lights one person's bars and row, sliding their list's pill to the row.
     const light = (id: string | undefined) => {
       history.classList.toggle('lit', id !== undefined);
       for (const part of parts) {
         part.classList.toggle('on', part.dataset.tenure === id);
       }
-      for (const list of lists) {
-        const row = list.querySelector<HTMLElement>(
-          `.person[data-tenure="${id}"]`,
-        );
-        if (row) row.dispatchEvent(new Event('pill:point'));
-        else list.dispatchEvent(new Event('pill:rest'));
-      }
     };
-    if (matchMedia('(hover: hover)').matches) {
-      history.addEventListener('pointerover', (event) => {
-        const part = (event.target as Element).closest<HTMLElement>(
-          '[data-tenure]',
-        );
-        light(part?.dataset.tenure);
-      });
-      history.addEventListener('pointerleave', () => light(undefined));
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const { isIntersecting, target } of entries) {
-          if (isIntersecting) light((target as HTMLElement).dataset.tenure);
-        }
-      },
-      { rootMargin: '-50% 0px -50% 0px' },
-    );
-    for (const row of history.querySelectorAll('.person')) {
-      observer.observe(row);
-    }
+    const rest = () =>
+      light(
+        parts.find((part) => part.getAttribute('aria-current') === 'true')
+          ?.dataset.tenure,
+      );
+    onPoint(({ target }) => {
+      const part = parts.find((candidate) => candidate === target);
+      if (part) light(part.dataset.tenure);
+      else rest();
+    }, pageSignal());
   });
 </script>
 

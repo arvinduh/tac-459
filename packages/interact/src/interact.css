@@ -77,3 +77,14 @@
 .interact-pill.is-held {
   background: rgb(31 31 29 / 0.08);
 }
+
+/* With no margin beside the row, a tapped preview docks at the screen's foot. */
+.interact-preview.is-docked {
+  top: auto;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  width: auto;
+  max-width: 30rem;
+  margin-inline: auto;
+}
