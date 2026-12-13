@@ -19,7 +19,7 @@ export {
 } from './schemas.ts';
 export { moduleSpans, stepSpans } from './semester.ts';
 export type { Span } from './semester.ts';
-export { formatRuns, toRuns } from './tenure.ts';
+export { formatRuns, placeInLanes, toRuns } from './tenure.ts';
 export {
   buildingName,
   currentTermProblems,

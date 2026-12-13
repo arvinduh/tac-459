@@ -64,6 +64,9 @@ the left, an onward link or a data label on the right) over one hairline, then
 rows: a data label, a name, a note. On phones the notes drop, so each section is
 a list of names that leads to the next page.
 
+The header links Home, Course, Projects and Team, and underlines the current
+page.
+
 - **Home:** the promise, the blurb and one line of facts; the semester with its
   milestones; what you learn (modules); what students ship (recent products);
   who teaches it.
@@ -71,17 +74,20 @@ a list of names that leads to the next page.
   header. The control shows one track at a time; its weeks are titles that open
   one at a time. Hidden tracks stay in the page as `until-found` text, so
   find-in-page and search engines still reach them.
-- **Projects:** one row per product (name over a one-line summary), each
-  previewing its first screenshot, narrowed by a search field (name, summary,
-  description, build notes and team) and a term menu of checkboxes, which scales
-  where tabs would overflow. A row is a link to the product's page; with script
-  it opens a side sheet (a bottom sheet on phones), words first and deck
+- **Projects:** the newest class photo first, with links to earlier ones; then
+  one row per product (name over a one-line summary), each previewing its first
+  screenshot, narrowed by a search field (name, summary, description, build
+  notes and team) and a term menu that marks picked terms with a check, which
+  scales where tabs would overflow. A row is a link to the product's page; with
+  script it opens a side sheet (a bottom sheet on phones), words first and deck
   thumbnails last.
 - **Team:** the current team as portraits (round on phones, like the person page
-  they morph into), then a vertical timeline of the terms people joined, newest
-  first: each person appears once, as a chip with when they left (ink for
-  instructors). It grows downward by one short entry a term, the one direction
-  that works on every screen.
+  they morph into), then everyone who has taught, one row each with their first
+  and last term, sorted by when they left so the current staff stay on top.
+  Beside the list a pinned vertical timeline (newest term on top) draws each run
+  as a thin bar in a lane; lanes are as many as the most people in one term.
+  Pointing at a person lights their bars; on touch screens the row at mid-screen
+  does. Both grow downward, the one direction that works on every screen.
 
 Home shows at most three featured products, each with a drawing (`art.svg`
 beside its `project.json`) in the language of usched's loading week: faint

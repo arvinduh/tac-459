@@ -12,6 +12,7 @@ import {
   type EventText,
   formatRuns,
   type MeetingSeries,
+  placeInLanes,
   termLabel,
   termRank,
   toRuns,
@@ -167,48 +168,49 @@ export async function getTeachingRecord(personId: string) {
 }
 
 /**
- * Returns the staff history as the terms people joined, newest first: each
- * term with whoever first taught then, their role that term, and the last
- * term they taught (`null` while they still teach).
+ * Returns everyone who has taught, for a timeline of terms beside a list of
+ * people: the terms that had staff, oldest first, the lane count, and each
+ * person with their role, unbroken runs of terms, lane and whether they
+ * teach now (term positions count from 0).
  *
- * A person appears once, at their first term, however long they stay, so
- * the history grows by one short entry a term.
+ * People whose terms never overlap share a lane, so the lanes number only
+ * the most staff in any one term. People come newest first: whoever taught
+ * most recently, ties going to whoever started earlier.
  */
-export async function getStaffJoins() {
-  const [terms, current] = await Promise.all([
+export async function getStaffHistory() {
+  const [all, current] = await Promise.all([
     getTermsInOrder(),
     getCurrentTerm(),
   ]);
-  const people = new Map<
-    string,
-    { first: number; last: number; role: (typeof ROLES)[number] }
-  >();
+  const terms = all.filter(({ data }) => data.staff.length > 0);
+  const served = new Map<string, { terms: number[]; instructor: boolean }>();
   terms.forEach(({ data }, index) => {
     for (const { person, role } of data.staff) {
-      const seen = people.get(person.id);
-      if (seen) seen.last = index;
-      else people.set(person.id, { first: index, last: index, role });
+      const seen = served.get(person.id) ?? { terms: [], instructor: false };
+      seen.terms.push(index);
+      seen.instructor ||= role === 'instructor';
+      served.set(person.id, seen);
     }
   });
   const now = terms.findIndex(({ id }) => id === current.id);
-  const joins = await Promise.all(
-    terms.map(async ({ id }, index) => ({
-      id,
-      label: termLabel(id),
-      people: await Promise.all(
-        [...people]
-          .filter(([, { first }]) => first === index)
-          .toSorted(
-            ([, a], [, b]) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role),
-          )
-          .map(async ([personId, { role, last }]) => {
-            const person = await getEntry('people', personId);
-            if (!person) throw new Error(`Person '${personId}' is missing`);
-            const until = last >= now ? null : termLabel(terms[last]!.id);
-            return { person, role, until };
-          }),
-      ),
-    })),
+  const placed = placeInLanes(
+    [...served].map(([id, { terms: held }]) => ({ id, terms: held })),
   );
-  return joins.filter((term) => term.people.length > 0).toReversed();
+  const people = await Promise.all(
+    placed.map(async ({ id, lane, runs }) => {
+      const person = await getEntry('people', id);
+      if (!person) throw new Error(`Person '${id}' is missing`);
+      const first = runs[0]![0];
+      const last = runs.at(-1)![1];
+      const role: (typeof ROLES)[number] = served.get(id)!.instructor
+        ? 'instructor'
+        : 'teachingAssistant';
+      return { person, role, lane, runs, first, last, current: last === now };
+    }),
+  );
+  return {
+    terms: terms.map(({ id }) => ({ id, label: termLabel(id) })),
+    lanes: Math.max(0, ...people.map(({ lane }) => lane + 1)),
+    people: people.toSorted((a, b) => b.last - a.last || a.first - b.first),
+  };
 }
