@@ -71,9 +71,10 @@ a list of names that leads to the next page.
   header. The control shows one track at a time; its weeks are titles that open
   one at a time. Hidden tracks stay in the page as `until-found` text, so
   find-in-page and search engines still reach them.
-- **Projects:** one line per product with term tabs. A row is a link to the
-  product's page; with script it opens a side sheet (a bottom sheet on phones),
-  words first and deck thumbnails last.
+- **Projects:** one row per product (name over a one-line summary) with term
+  tabs, each previewing its first screenshot. A row is a link to the product's
+  page; with script it opens a side sheet (a bottom sheet on phones), words
+  first and deck thumbnails last.
 - **Team:** the current team as portraits (round on phones, like the person page
   they morph into), then everyone who has taught on one shared timeline: a row
   per person, a column per term, a rounded bar per run of terms, ink for

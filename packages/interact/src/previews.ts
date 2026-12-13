@@ -2,7 +2,9 @@
  * Previews: a small frosted card in the margin beside a row, showing a
  * miniature of the page the row leads to.
  *
- * A row opts in with `data-preview` naming a `<template>` id. The card only
+ * A row opts in with `data-preview` naming a `<template>` id; inside a
+ * wider figure, such as a timeline, the closest `data-preview-edge` sets
+ * the edge the card sits beside instead of the row's own. The card only
  * ever sits to the side of its row, never over the list, so it shows only
  * on screens with a mouse and room beside the row; lists that carry
  * previews keep a bounded width to leave that room. A preview adds to what
@@ -28,7 +30,8 @@ export function startPreviews(): void {
 
   function show(row: Element): void {
     const rect = row.getBoundingClientRect();
-    const x = rect.right + GAP;
+    const edge = row.closest('[data-preview-edge]') ?? row;
+    const x = edge.getBoundingClientRect().right + GAP;
     if (x + WIDTH + EDGE > document.documentElement.clientWidth) {
       hide();
       return;
