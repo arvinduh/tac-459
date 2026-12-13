@@ -104,12 +104,17 @@ const firstYear = terms.at(-1)?.id.split('-')[1];
         <section class="group" data-term={term}>
           {photo ? (
             <a
-              class="term link"
+              class="term"
               href={photo.src}
               data-sheet={`class-${term}`}
               data-preview={`preview-class-${term}`}
             >
               {label}
+              <svg viewBox="0 0 16 16" aria-label="Class photo">
+                <rect x="1.5" y="3" width="13" height="10" rx="2" />
+                <circle cx="5.5" cy="6.5" r="1.25" />
+                <path d="m2 12 4-3.5 3 2.5 2.5-2 3 2.5" />
+              </svg>
             </a>
           ) : (
             <span class="term">{label}</span>
@@ -230,7 +235,7 @@ const firstYear = terms.at(-1)?.id.split('-')[1];
         <dd>{data.team.join(', ')}</dd>
       </dl>
       {data.link && (
-        <a class="go live" href={data.link}>
+        <a class="go live" href={data.link} target="_blank" rel="noopener">
           Open the live product <Arrow />
         </a>
       )}
@@ -514,25 +519,48 @@ const firstYear = terms.at(-1)?.id.split('-')[1];
    * One block per term: its name in the label column, linked to its class
    * photo, beside its rows. Phones put the name above the rows instead.
    */
+  /* Wider than the shared label column: a term name and its photo mark. */
   .group {
     display: grid;
-    grid-template-columns: var(--row-label) minmax(0, 1fr);
+    grid-template-columns: 7.5rem minmax(0, 1fr);
     gap: 0 var(--space-6);
     align-items: start;
-    border-bottom: 1px solid var(--color-rule);
   }
 
-  .group:last-child {
-    border-bottom: 0;
+  .group + .group {
+    margin-top: var(--space-6);
   }
 
   .term {
     position: sticky;
     top: calc(var(--header-height) + var(--space-4));
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
     justify-self: start;
     padding-block: 0.8125rem;
     color: var(--color-text-muted);
+    white-space: nowrap;
     font-size: var(--text-sm);
+    transition: color var(--duration-fast) var(--ease);
+  }
+
+  /* A small picture after a term's name says it opens the class photo. */
+  .term svg {
+    width: 0.875rem;
+    height: 0.875rem;
+    fill: none;
+    stroke: currentcolor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.25;
+    color: var(--color-text-subtle);
+    transition: color var(--duration-fast) var(--ease);
+  }
+
+  a.term:is(:hover, :focus-visible),
+  a.term:is(:hover, :focus-visible) svg {
+    color: var(--color-text);
   }
 
   .product {

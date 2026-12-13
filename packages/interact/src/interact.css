@@ -2,44 +2,8 @@
  * The floating shell of @tac/interact.
  *
  * It moves on the site's one curve (--ease) and reads the site's semantic
- * tokens (--color-bg, --color-text, --color-rule); a hint is a hairline box
- * with no shadow, like everything else on the page.
+ * tokens (--color-bg, --color-text, --color-rule).
  */
-.interact-hint {
-  position: fixed;
-  inset: auto;
-  top: var(--card-y, 0);
-  left: var(--card-x, 0);
-  max-width: 18rem;
-  margin: 0;
-  padding: 0.3rem 0.6rem;
-  border: 1px solid var(--color-rule);
-  border-radius: 6px;
-  background: var(--color-bg);
-  color: var(--color-text);
-  font-size: 0.75rem;
-  line-height: 1.4;
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(-4px);
-  transition:
-    display var(--duration-fast) allow-discrete,
-    opacity var(--duration-fast) var(--ease),
-    overlay var(--duration-fast) allow-discrete,
-    transform var(--duration-base) var(--ease);
-}
-
-.interact-hint:popover-open {
-  opacity: 1;
-  transform: none;
-}
-
-@starting-style {
-  .interact-hint:popover-open {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-}
 
 /*
  * A preview: frosted paper with a hairline edge, fixed in the margin beside

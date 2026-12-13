@@ -232,18 +232,60 @@ const first = parts[0]?.id;
       pane.addEventListener('beforematch', () => pick(pane.id));
     }
 
-    // One week open at a time; the line follows what is open.
-    for (const week of document.querySelectorAll<HTMLDetailsElement>('.week')) {
-      week.addEventListener('toggle', () => {
-        if (week.open) {
+    // Weeks slide open and shut on the site's curve, one open at a time,
+    // in every browser; the line follows what is open.
+    const root = getComputedStyle(document.documentElement);
+    const ease = root.getPropertyValue('--ease').trim() || 'ease-out';
+    // The token may be minified to seconds ('.32s') or stay in ms ('320ms').
+    const token = root.getPropertyValue('--duration-base').trim();
+    const duration =
+      (parseFloat(token) || 0) * (token.endsWith('ms') ? 1 : 1000);
+    const moving = new Map<HTMLDetailsElement, Animation>();
+    // Where each week is heading, so a click mid-slide reverses it.
+    const goal = new Map<HTMLDetailsElement, boolean>();
+    const slide = (week: HTMLDetailsElement, open: boolean) => {
+      const more = week.querySelector<HTMLElement>('.more');
+      moving.get(week)?.cancel();
+      goal.set(week, open);
+      if (!more || duration <= 1) {
+        week.open = open;
+        return;
+      }
+      const from = week.open ? more.getBoundingClientRect().height : 0;
+      week.open = true;
+      const to = open ? more.scrollHeight : 0;
+      more.style.overflow = 'hidden';
+      const animation = more.animate(
+        {
+          height: [`${from}px`, `${to}px`],
+          opacity: [open ? 0 : 1, open ? 1 : 0],
+        },
+        { duration: open ? duration : duration * 0.75, easing: ease },
+      );
+      moving.set(week, animation);
+      animation.addEventListener('finish', () => {
+        moving.delete(week);
+        goal.delete(week);
+        more.style.overflow = '';
+        if (!open) week.open = false;
+      });
+    };
+
+    const weeks = [...document.querySelectorAll<HTMLDetailsElement>('.week')];
+    for (const week of weeks) {
+      week.querySelector('summary')?.addEventListener('click', (event) => {
+        event.preventDefault();
+        const open = !(goal.get(week) ?? week.open);
+        if (open) {
           for (const other of week.parentElement!.querySelectorAll<HTMLDetailsElement>(
             '.week[open]',
           )) {
-            if (other !== week) other.open = false;
+            if (other !== week) slide(other, false);
           }
         }
-        settle();
+        slide(week, open);
       });
+      week.addEventListener('toggle', settle);
     }
 
     // A link can name a track, a module or a week: /course/#capstone-week-12.
@@ -441,18 +483,6 @@ const first = parts[0]?.id;
 
   .week[open] .plus::after {
     transform: none;
-  }
-
-  .week::details-content {
-    block-size: 0;
-    overflow: hidden;
-    transition:
-      block-size var(--duration-base) var(--ease),
-      content-visibility var(--duration-base) allow-discrete;
-  }
-
-  .week[open]::details-content {
-    block-size: auto;
   }
 
   .more {

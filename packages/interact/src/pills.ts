@@ -3,8 +3,11 @@
  * the row a list has selected.
  *
  * A list opts in with `data-pill`; its rows are the link or button in each
- * of its items, and a row with `aria-pressed="true"` is the selected one. Scrolling under a
- * still mouse moves nothing, and touch screens see only the selection.
+ * of its items, and a row with `aria-pressed="true"` is the selected one.
+ * Scrolling under a still mouse moves nothing, and touch screens see only
+ * the selection. Another part of the page can point at a row too: a
+ * `pill:point` event on the row moves the pill there, and `pill:rest` on
+ * the list sends it back.
  */
 
 /** Wires every pill list on the page. Call once per page load. */
@@ -25,6 +28,8 @@ function wire(list: HTMLElement): void {
   ];
   let lastX = Number.NaN;
   let lastY = Number.NaN;
+  // The row under the mouse, so a click there leaves the pill where it is.
+  let hovered: HTMLElement | undefined;
 
   const moveTo = (row: HTMLElement | undefined, held = false) => {
     pill.classList.toggle('is-shown', Boolean(row));
@@ -49,10 +54,26 @@ function wire(list: HTMLElement): void {
       const moved = event.clientX !== lastX || event.clientY !== lastY;
       lastX = event.clientX;
       lastY = event.clientY;
+      hovered = row;
       if (moved) moveTo(row, row.getAttribute('aria-pressed') === 'true');
     });
-    row.addEventListener('click', () => requestAnimationFrame(rest));
+    row.addEventListener('pointerleave', () => {
+      if (hovered === row) hovered = undefined;
+    });
+    // A click only deepens or lightens the pill under the mouse; it never
+    // sends the pill away from the row being pointed at.
+    row.addEventListener('click', () =>
+      requestAnimationFrame(() =>
+        hovered === row
+          ? moveTo(row, row.getAttribute('aria-pressed') === 'true')
+          : rest(),
+      ),
+    );
+    row.addEventListener('pill:point', () =>
+      moveTo(row, row.getAttribute('aria-pressed') === 'true'),
+    );
   }
   list.addEventListener('pointerleave', rest);
+  list.addEventListener('pill:rest', rest);
   new ResizeObserver(rest).observe(list);
 }

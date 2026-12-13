@@ -137,10 +137,10 @@ const fullTitle = title ? `${title} · ${courseCode}` : site.homeTitle;
     </main>
     <SiteFooter courseCode={courseCode} title={courseTitle} />
     <script>
-      import { startHints, startPills, startPreviews } from '@tac/interact';
-
-      startHints();
+      import { startPills, startPreviews } from '@tac/interact';
+      import { trackWayBack } from '../lib/way-back';
       startPreviews();
+      trackWayBack();
       document.addEventListener('astro:page-load', startPills);
 
       // A page transition is cancelled when the window resizes mid-way, as a
