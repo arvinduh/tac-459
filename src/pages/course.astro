@@ -70,6 +70,13 @@ const pad = (week: number) => String(week).padStart(2, '0');
 const shortWeeks = ({ from, to }: Span) =>
   from === to ? `W${pad(from)}` : `W${pad(from)}–${pad(to)}`;
 const first = parts[0]?.id;
+// How long each track's list is, e.g. '15 weeks' or '3 steps'.
+const sizeOf = (id: string) => {
+  const part = parts.find((entry) => entry.id === id);
+  const items = part ? groupsOf(part).flatMap(({ items: list }) => list) : [];
+  const noun = id === 'curriculum' ? 'week' : 'step';
+  return `${items.length} ${noun}${items.length === 1 ? '' : 's'}`;
+};
 ---
 
 <BaseLayout title="Course" description={overview.blurb}>
@@ -86,7 +93,7 @@ const first = parts[0]?.id;
     <div class="dock">
       <SemesterLine parts={parts} milestones={overview.milestones} />
       <div class="segs" role="tablist" aria-label="Tracks">
-        {parts.map(({ id, weeks }) => (
+        {parts.map(({ id }) => (
           <a
             class="seg"
             href={`#${id}`}
@@ -94,12 +101,12 @@ const first = parts[0]?.id;
             aria-selected={id === first ? 'true' : 'false'}
             aria-controls={id}
             data-k={id}
+            data-point
+            data-direct
           >
             <i class={`swatch lane-${id}`}></i>
-            {SEGMENT_NAMES[id] ?? id}
-            <span class="data">
-              {pad(weeks.from)}–{pad(weeks.to)}
-            </span>
+            <span>{SEGMENT_NAMES[id] ?? id}</span>
+            <span class="data">{sizeOf(id)}</span>
           </a>
         ))}
         <span class="ink" aria-hidden="true"></span>
@@ -125,6 +132,7 @@ const first = parts[0]?.id;
                   id={group.id}
                   data-a={group.span.from}
                   data-b={group.span.to}
+                  data-point
                 >
                   <span class="data">{group.label}</span>
                   {group.title}
@@ -136,6 +144,8 @@ const first = parts[0]?.id;
                   id={`${part.id}-week-${span.from}`}
                   data-a={span.from}
                   data-b={span.to}
+                  data-point
+                  data-direct
                 >
                   <summary>
                     <span class="data">{shortWeeks(span)}</span>
@@ -176,6 +186,8 @@ const first = parts[0]?.id;
 </BaseLayout>
 
 <script>
+  import { motion } from '../lib/motion';
+
   /**
    * Shows one track at a time and keeps the semester line on what is open:
    * the open week's span, or the picked track's lane when none is open.
@@ -202,7 +214,8 @@ const first = parts[0]?.id;
     };
 
     const moveInk = (seg: HTMLElement) => {
-      ink.style.transform = `translateX(${seg.offsetLeft}px) scaleX(${seg.offsetWidth})`;
+      ink.style.width = `${seg.offsetWidth}px`;
+      ink.style.transform = `translateX(${seg.offsetLeft}px)`;
     };
 
     const pick = (id: string) => {
@@ -234,12 +247,7 @@ const first = parts[0]?.id;
 
     // Weeks slide open and shut on the site's curve, one open at a time,
     // in every browser; the line follows what is open.
-    const root = getComputedStyle(document.documentElement);
-    const ease = root.getPropertyValue('--ease').trim() || 'ease-out';
-    // The token may be minified to seconds ('.32s') or stay in ms ('320ms').
-    const token = root.getPropertyValue('--duration-base').trim();
-    const duration =
-      (parseFloat(token) || 0) * (token.endsWith('ms') ? 1 : 1000);
+    const { duration, easing: ease } = motion('--duration-base');
     const moving = new Map<HTMLDetailsElement, Animation>();
     // Where each week is heading, so a click mid-slide reverses it.
     const goal = new Map<HTMLDetailsElement, boolean>();
@@ -332,20 +340,35 @@ const first = parts[0]?.id;
     margin: var(--space-6) 0 var(--space-2);
   }
 
+  /*
+   * The tracks as one segmented control: three equal choices on a wash,
+   * each naming how long its list is, with a paper chip under the picked
+   * one, so they read as three lists to choose between.
+   */
   .segs {
     position: relative;
-    display: flex;
-    gap: 1.75rem;
-    border-bottom: 1px solid var(--color-rule);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border-radius: 10px;
+    background: var(--color-wash);
     font-size: var(--text-xs);
   }
 
   .seg {
+    position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: var(--space-2);
-    padding: 0.625rem 0 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 7px;
     color: var(--color-text-subtle);
+    line-height: 1.3;
+    text-align: center;
+    -webkit-tap-highlight-color: transparent;
     transition: color var(--duration-fast) var(--ease);
   }
 
@@ -359,6 +382,7 @@ const first = parts[0]?.id;
   }
 
   .swatch {
+    flex: none;
     width: 14px;
     height: 2px;
     background: var(--lane-curriculum);
@@ -372,16 +396,18 @@ const first = parts[0]?.id;
     background: var(--lane-capstone);
   }
 
-  /* One ink line under the picked track, moved and sized on the compositor. */
+  /* A paper chip under the picked track, sliding on the compositor. */
   .ink {
     position: absolute;
-    bottom: -1px;
+    top: 4px;
+    bottom: 4px;
     left: 0;
-    width: 1px;
-    height: 1px;
-    background: var(--color-text);
-    transform-origin: 0 0;
-    transition: transform var(--duration-base) var(--ease);
+    border-radius: 7px;
+    background: var(--color-bg);
+    box-shadow: 0 0 0 1px var(--color-rule);
+    transition:
+      transform var(--duration-base) var(--ease),
+      width var(--duration-base) var(--ease);
   }
 
   .panes {
@@ -510,11 +536,16 @@ const first = parts[0]?.id;
 
   @media (width < 45rem) {
     .segs {
-      gap: var(--space-4);
       font-size: 0.75rem;
     }
 
-    .seg .data,
+    /* Phones stack each track's name over its length. */
+    .seg {
+      flex-direction: column;
+      gap: 0.125rem;
+      padding-inline: 0.25rem;
+    }
+
     .swatch {
       display: none;
     }

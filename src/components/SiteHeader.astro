@@ -34,6 +34,7 @@ const here = Astro.url.pathname;
           <li>
             <a
               href={href(path)}
+              data-astro-prefetch="viewport"
               aria-current={isCurrentPath(here, path) ? 'page' : undefined}
             >
               {label}

@@ -8,15 +8,16 @@
  * Anything on the page that carries `data-a` and `data-b` (its first and
  * last week) lights those weeks on the line while a mouse points at it;
  * anything that carries only `data-k` (a part's id) isolates that part's
- * lane. A button among them that carries `aria-pressed` holds its light
- * when clicked or tapped, until clicked again, which is how touch screens
- * reach the same view. Scrolling under a still pointer lights nothing, so
- * the line never flickers while a page scrolls.
+ * lane, whenever the visitor points at it or selects it (an item needs
+ * `data-point` or `data-preview` for that; @tac/interact's intent decides
+ * what pointing means on each kind of screen).
  *
  * A page can set what the line shows at rest through the figure's
  * `data-rest-a`, `data-rest-b` and `data-rest-k`, then dispatch
  * `semester:rest` on it.
  */
+import { href } from '../lib/paths';
+
 interface Props {
   parts: Array<{
     id: string;
@@ -29,6 +30,7 @@ interface Props {
 }
 
 const { parts, milestones, key = false } = Astro.props;
+const pad = (week: number) => String(week).padStart(2, '0');
 const last = Math.max(...parts.map(({ weeks }) => weeks.to));
 const weeks = Array.from({ length: last }, (_, index) => index + 1);
 
@@ -91,16 +93,19 @@ const latest = milestones.at(-1)?.week;
 </figure>
 {key && (
   <ul class="plain-list key">
-    {parts.map(({ id, title }) => (
+    {parts.map(({ id, title, weeks: span }) => (
       <li>
-        <button
-          type="button"
+        <a
           class={`lane-${id}`}
+          href={href(`/course/#${id}`)}
           data-k={id}
-          aria-pressed="false"
+          data-point
         >
           {title}
-        </button>
+          <span class="data">
+            {pad(span.from)}–{pad(span.to)}
+          </span>
+        </a>
       </li>
     ))}
   </ul>
@@ -122,9 +127,7 @@ const latest = milestones.at(-1)?.week;
     { passive: true },
   );
 
-  // The last place a real pointer moved; scrolling replays it unmoved.
-  let lastX = Number.NaN;
-  let lastY = Number.NaN;
+  import { onPoint, pageSignal } from '@tac/interact';
 
   /** Wires one figure to the items on its page that carry weeks or a lane. */
   function start(figure: HTMLElement): void {
@@ -171,12 +174,6 @@ const latest = milestones.at(-1)?.week;
         '[data-a][data-b]:not(.lane), [data-k]:not(.lane):not([data-a])',
       ),
     ].filter((item) => !item.closest('[data-semester]'));
-    const toggles = items.filter(
-      (item): item is HTMLButtonElement =>
-        item instanceof HTMLButtonElement && item.hasAttribute('aria-pressed'),
-    );
-    let held: HTMLElement | undefined;
-    let pointed: HTMLElement | undefined;
 
     const light = (item: HTMLElement) => {
       const { a, b, k } = item.dataset;
@@ -184,8 +181,11 @@ const latest = milestones.at(-1)?.week;
       else show(undefined, undefined, k);
     };
 
-    /** Shows the held item, else whatever the page set as rest. */
+    /** Shows the selected item, else whatever the page set as rest. */
     const rest = () => {
+      const held = items.find(
+        (item) => item.getAttribute('aria-current') === 'true',
+      );
       if (held) return light(held);
       const { restA, restB, restK } = figure.dataset;
       if (restA && restB) show(Number(restA), Number(restB), restK);
@@ -196,34 +196,12 @@ const latest = milestones.at(-1)?.week;
     figure.addEventListener('semester:rest', rest);
     rest();
 
-    for (const item of items) {
-      item.addEventListener('pointermove', (event) => {
-        if (event.pointerType === 'touch') return;
-        const moved = event.clientX !== lastX || event.clientY !== lastY;
-        lastX = event.clientX;
-        lastY = event.clientY;
-        if (!moved || pointed === item) return;
-        pointed = item;
-        light(item);
-      });
-      item.addEventListener('pointerleave', () => {
-        if (pointed !== item) return;
-        pointed = undefined;
-        rest();
-      });
-    }
-
-    for (const toggle of toggles) {
-      toggle.addEventListener('click', () => {
-        held = held === toggle ? undefined : toggle;
-        for (const other of toggles) {
-          other.setAttribute('aria-pressed', String(other === held));
-        }
-        // Letting go under the pointer keeps the pointed weeks lit.
-        if (pointed) light(pointed);
-        else rest();
-      });
-    }
+    // Whatever the visitor points at or selects lights its weeks.
+    onPoint(({ target }) => {
+      const item = items.find((candidate) => candidate === target);
+      if (item) light(item);
+      else rest();
+    }, pageSignal());
 
     // Draw once, the first time most of the line is on screen.
     new IntersectionObserver(
@@ -426,28 +404,34 @@ const latest = milestones.at(-1)?.week;
     font-size: 0.78125rem;
   }
 
-  /* Each lane's name: a toggle that holds its lane alone on the line. */
-  .key button {
+  /*
+   * Each lane's name, a link to its track on the Course page: pointing at
+   * it isolates its lane; on touch screens the first tap does.
+   */
+  .key a {
     display: flex;
     align-items: center;
     gap: var(--space-2);
     padding-block: var(--space-1);
     color: var(--color-text-subtle);
-    user-select: none;
     -webkit-tap-highlight-color: transparent;
     transition: color var(--duration-fast) var(--ease);
   }
 
-  .key button:hover,
-  .key [aria-pressed='true'] {
+  .key a:hover,
+  .key [aria-current='true'] {
     color: var(--color-text);
   }
 
-  .key button::before {
+  .key a::before {
     content: '';
     width: 16px;
     height: 2.5px;
     background: var(--lane, var(--lane-curriculum));
+  }
+
+  .key .data {
+    font-size: 0.6875rem;
   }
 
   @media (width < 45rem) {

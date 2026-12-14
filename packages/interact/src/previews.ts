@@ -1,38 +1,37 @@
 /**
- * Previews: a small frosted card in the margin beside a row, showing a
- * miniature of the page the row leads to.
+ * Previews: a small frosted card showing a miniature of the page a row
+ * leads to, shown for whatever the visitor points at (see intent.ts).
  *
  * A row opts in with `data-preview` naming a `<template>` id; inside a
  * wider figure, such as a timeline, the closest `data-preview-edge` sets
- * the edge the card sits beside instead of the row's own. The card only
- * ever sits to the side of its row, never over the list, so it shows only
- * on screens with a mouse and room beside the row; lists that carry
- * previews keep a bounded width to leave that room. A preview adds to what
- * the page says and never replaces it, so touch screens and keyboards go
- * without. One shared card serves the page.
+ * the edge the card sits beside instead of the row's own. The card sits in
+ * the margin beside its row, never over the list. When there is no margin,
+ * a tap still shows it, docked at the foot of the screen, so iPads and
+ * phones see every preview too; a mouse there goes without, since its
+ * click opens the page at once. One shared card serves the page.
  */
+import { onPoint, type PointVia } from './intent.ts';
 
 /** The card's width in CSS pixels; interact.css sets the same. */
 const WIDTH = 280;
 /** Space between the row and the card, in CSS pixels. */
 const GAP = 24;
-/** Space the card keeps from the viewport's right edge, in CSS pixels. */
+/** Space the card keeps from the viewport's edges, in CSS pixels. */
 const EDGE = 16;
 
-/** Wires every preview on the page. Call once per page load. */
+/** Wires the shared preview card. Call once per full page load. */
 export function startPreviews(): void {
-  const mouse = matchMedia('(hover: hover)');
   const card = document.createElement('aside');
   card.className = 'interact-preview';
   card.popover = 'manual';
   card.setAttribute('aria-hidden', 'true');
   let current: Element | null = null;
 
-  function show(row: Element): void {
-    const rect = row.getBoundingClientRect();
+  function show(row: Element, via: PointVia): void {
     const edge = row.closest('[data-preview-edge]') ?? row;
     const x = edge.getBoundingClientRect().right + GAP;
-    if (x + WIDTH + EDGE > document.documentElement.clientWidth) {
+    const docked = x + WIDTH + EDGE > document.documentElement.clientWidth;
+    if (docked && via !== 'touch') {
       hide();
       return;
     }
@@ -51,13 +50,13 @@ export function startPreviews(): void {
       card.replaceChildren(copy);
       current = row;
     }
+    card.classList.toggle('is-docked', docked);
     if (!card.isConnected) document.body.append(card);
     if (!card.matches(':popover-open')) card.showPopover();
+    if (docked) return;
     const height = card.getBoundingClientRect().height;
-    const y = Math.max(
-      72,
-      Math.min(rect.top - 16, innerHeight - height - EDGE),
-    );
+    const top = row.getBoundingClientRect().top;
+    const y = Math.max(72, Math.min(top - 16, innerHeight - height - EDGE));
     card.style.setProperty('--card-x', `${x}px`);
     card.style.setProperty('--card-y', `${y}px`);
   }
@@ -67,10 +66,8 @@ export function startPreviews(): void {
     if (card.matches(':popover-open')) card.hidePopover();
   }
 
-  document.addEventListener('pointerover', (event) => {
-    if (event.pointerType !== 'mouse' || !mouse.matches) return;
-    const row = (event.target as Element).closest?.('[data-preview]');
-    if (row) show(row);
+  onPoint(({ target, via }) => {
+    if (target?.hasAttribute('data-preview')) show(target, via);
     else hide();
   });
   addEventListener('scroll', hide, { passive: true });
